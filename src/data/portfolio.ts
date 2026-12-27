@@ -8,8 +8,18 @@ export interface TimelineSlice {
   id: string;
   trackId: 'google' | 'projects' | 'education';
   shortLabel: string;
+  /** 1-indexed calendar start/end (inclusive end month) */
+  startYear: number;
+  startMonth: number;
+  endYear: number;
+  endMonth: number;
+  /** Derived percentages on the shared two-speed timeline axis */
   leftPct: number;
   widthPct: number;
+  /** Perfetto nested sub-row index within a track (0 = primary, 1 = stacked) */
+  subRow?: number;
+  /** For very short 1-month slices, render exact-width bar with outside label */
+  externalLabel?: boolean;
   variant: 'accent' | 'slice1' | 'slice2' | 'slice3';
   trackLabel: string;
   duration: string;
@@ -24,7 +34,66 @@ export interface TimelineTrack {
   id: 'google' | 'projects' | 'education';
   name: string;
   subtitle: string;
+  subRows?: number;
 }
+
+/**
+ * Shared two-speed Perfetto timeline scale (Jan 2021 – Dec 2026 = 72 months):
+ * - 2021–2023 (months 0..36) -> 0%..28%  (compact early college span)
+ * - 2024–2026 (months 36..72) -> 28%..100% (2.0% per month for recent Google & project work)
+ * Year ticks, slice edges, and the hover playhead all share these exact functions.
+ */
+export const TIMELINE_START_YEAR = 2021;
+export const TIMELINE_TOTAL_MONTHS = 72;
+const TIMELINE_SPLIT_MONTH = 36; // Jan 2024
+const TIMELINE_SPLIT_PCT = 28;
+
+export function monthIndexToPct(monthIndex: number): number {
+  const clamped = Math.max(0, Math.min(TIMELINE_TOTAL_MONTHS, monthIndex));
+  if (clamped <= TIMELINE_SPLIT_MONTH) {
+    return (clamped / TIMELINE_SPLIT_MONTH) * TIMELINE_SPLIT_PCT;
+  }
+  return (
+    TIMELINE_SPLIT_PCT +
+    ((clamped - TIMELINE_SPLIT_MONTH) / (TIMELINE_TOTAL_MONTHS - TIMELINE_SPLIT_MONTH)) *
+      (100 - TIMELINE_SPLIT_PCT)
+  );
+}
+
+export function pctToMonthIndex(pct: number): number {
+  const clamped = Math.max(0, Math.min(99.999, pct));
+  if (clamped <= TIMELINE_SPLIT_PCT) {
+    return (clamped / TIMELINE_SPLIT_PCT) * TIMELINE_SPLIT_MONTH;
+  }
+  return (
+    TIMELINE_SPLIT_MONTH +
+    ((clamped - TIMELINE_SPLIT_PCT) / (100 - TIMELINE_SPLIT_PCT)) *
+      (TIMELINE_TOTAL_MONTHS - TIMELINE_SPLIT_MONTH)
+  );
+}
+
+function makeSliceSpan(
+  startYear: number,
+  startMonth: number,
+  endYear: number,
+  endMonth: number
+): { leftPct: number; widthPct: number } {
+  const startIdx = (startYear - TIMELINE_START_YEAR) * 12 + (startMonth - 1);
+  // End month is inclusive, so span runs through the end of endMonth
+  const endIdx = (endYear - TIMELINE_START_YEAR) * 12 + endMonth;
+  const leftPct = Number(monthIndexToPct(startIdx).toFixed(3));
+  const rightPct = Number(monthIndexToPct(endIdx).toFixed(3));
+  return { leftPct, widthPct: Number((rightPct - leftPct).toFixed(3)) };
+}
+
+export const TIMELINE_YEAR_TICKS = [
+  { label: '2021', pct: monthIndexToPct(0) },
+  { label: '2022', pct: monthIndexToPct(12) },
+  { label: '2023', pct: monthIndexToPct(24) },
+  { label: '2024', pct: monthIndexToPct(36) },
+  { label: '2025', pct: monthIndexToPct(48) },
+  { label: '2026 →', pct: monthIndexToPct(60) },
+];
 
 export interface StackCategory {
   title: string;
@@ -91,9 +160,9 @@ export const PROFILE = {
 };
 
 export const TIMELINE_TRACKS: TimelineTrack[] = [
-  { id: 'google', name: 'Google', subtitle: 'Android · Platforms & Devices' },
-  { id: 'projects', name: 'Projects', subtitle: 'Systems, Security & ML' },
-  { id: 'education', name: 'Education', subtitle: 'El Paso, TX' },
+  { id: 'google', name: 'Google', subtitle: 'Android · Platforms & Devices', subRows: 1 },
+  { id: 'projects', name: 'Projects', subtitle: 'Systems, Security & ML', subRows: 2 },
+  { id: 'education', name: 'Education', subtitle: 'El Paso, TX', subRows: 1 },
 ];
 
 export const TIMELINE_SLICES: TimelineSlice[] = [
@@ -101,8 +170,11 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'tech-exchange',
     trackId: 'google',
     shortLabel: 'Tech Exch',
-    leftPct: 50,
-    widthPct: 11,
+    startYear: 2024,
+    startMonth: 1,
+    endYear: 2024,
+    endMonth: 5,
+    ...makeSliceSpan(2024, 1, 2024, 5),
     variant: 'slice2',
     trackLabel: 'Google · Academic Program',
     duration: 'Jan 2024 – May 2024 · Online',
@@ -119,8 +191,11 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'google-intern',
     trackId: 'google',
     shortLabel: 'SWE Intern',
-    leftPct: 69,
-    widthPct: 13,
+    startYear: 2025,
+    startMonth: 5,
+    endYear: 2025,
+    endMonth: 8,
+    ...makeSliceSpan(2025, 5, 2025, 8),
     variant: 'slice1',
     trackLabel: 'Google · Android Orchestration Frameworks',
     duration: 'May 2025 – Aug 2025 · Mountain View, CA',
@@ -138,11 +213,14 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'google-l3',
     trackId: 'google',
     shortLabel: 'L3 Android Perf',
-    leftPct: 83,
-    widthPct: 15.5,
+    startYear: 2026,
+    startMonth: 4,
+    endYear: 2026,
+    endMonth: 12,
+    ...makeSliceSpan(2026, 4, 2026, 12),
     variant: 'accent',
     trackLabel: 'Google · Platforms & Devices',
-    duration: '2026 – Present · Mountain View, CA',
+    duration: 'Apr 2026 – Present · Mountain View, CA',
     title: 'Software Engineer (L3) — Android Platform Performance & System Health',
     impact: 'Image Loading, Bitmaps & AOSP System Health',
     bullets: [
@@ -157,8 +235,12 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'arcd',
     trackId: 'projects',
     shortLabel: 'ARCD GenAI',
-    leftPct: 49,
-    widthPct: 12,
+    startYear: 2024,
+    startMonth: 1,
+    endYear: 2024,
+    endMonth: 5,
+    ...makeSliceSpan(2024, 1, 2024, 5),
+    subRow: 0,
     variant: 'slice2',
     trackLabel: 'Google Tech Exchange · 2024',
     duration: 'Jan 2024 – May 2024',
@@ -175,8 +257,13 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'llm',
     trackId: 'projects',
     shortLabel: 'Char-LLM',
-    leftPct: 62,
-    widthPct: 10,
+    startYear: 2024,
+    startMonth: 5,
+    endYear: 2024,
+    endMonth: 5,
+    ...makeSliceSpan(2024, 5, 2024, 5),
+    subRow: 1,
+    externalLabel: true,
     variant: 'slice3',
     trackLabel: 'Google Tech Exchange · 2024',
     duration: 'May 2024',
@@ -193,8 +280,12 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'dem',
     trackId: 'projects',
     shortLabel: 'Docker Exploit Mapper',
-    leftPct: 73,
-    widthPct: 19,
+    startYear: 2025,
+    startMonth: 1,
+    endYear: 2025,
+    endMonth: 12,
+    ...makeSliceSpan(2025, 1, 2025, 12),
+    subRow: 0,
     variant: 'slice1',
     trackLabel: 'Department of Defense · DEVCOM',
     duration: 'Jan 2025 – Dec 2025 · Capstone Lead',
@@ -211,9 +302,12 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
   {
     id: 'epcc',
     trackId: 'education',
-    shortLabel: 'EPCC (4.0) · EPA Project',
-    leftPct: 2,
-    widthPct: 22,
+    shortLabel: 'EPCC (4.0)',
+    startYear: 2021,
+    startMonth: 1,
+    endYear: 2022,
+    endMonth: 5,
+    ...makeSliceSpan(2021, 1, 2022, 5),
     variant: 'slice3',
     trackLabel: 'Education & Community Leadership',
     duration: '2021 – May 2022 · El Paso, TX',
@@ -230,8 +324,11 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     id: 'utep',
     trackId: 'education',
     shortLabel: 'UTEP · B.S. Computer Science (Minor: Economics · 3.68 GPA)',
-    leftPct: 26,
-    widthPct: 57,
+    startYear: 2022,
+    startMonth: 8,
+    endYear: 2025,
+    endMonth: 12,
+    ...makeSliceSpan(2022, 8, 2025, 12),
     variant: 'slice2',
     trackLabel: 'University of Texas at El Paso',
     duration: 'Aug 2022 – Dec 2025 · El Paso, TX',

@@ -5,7 +5,10 @@ import {
   PROCESS_GRAPH_NODES,
   SKILL_TO_SLICES,
   TIMELINE_SLICES,
+  TIMELINE_START_YEAR,
+  TIMELINE_TOTAL_MONTHS,
   TRACK_DEFAULT_SLICE,
+  pctToMonthIndex,
   type TimelineSlice,
   type TimelineTrack,
 } from '../data/portfolio';
@@ -1136,8 +1139,8 @@ export function initPortfolioRuntime(): void {
           return;
         }
         const frac = Math.max(0, Math.min(0.999, xInRuler / rulerRect.width));
-        const totalMonths = Math.floor(frac * 72); // 2021..2026 (6 years)
-        const year = 2021 + Math.floor(totalMonths / 12);
+        const totalMonths = Math.min(TIMELINE_TOTAL_MONTHS - 1, Math.floor(pctToMonthIndex(frac * 100)));
+        const year = TIMELINE_START_YEAR + Math.floor(totalMonths / 12);
         const month = MONTHS[totalMonths % 12];
         tracePlayhead.style.left = `${xInGrid.toFixed(1)}px`;
         tracePlayhead.style.opacity = '1';

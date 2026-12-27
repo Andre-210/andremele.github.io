@@ -1,9 +1,15 @@
 ---
-import { PROFILE, TIMELINE_SLICES, TIMELINE_TRACKS, type TimelineSlice } from '../data/portfolio';
+import {
+  PROFILE,
+  TIMELINE_SLICES,
+  TIMELINE_TRACKS,
+  TIMELINE_YEAR_TICKS,
+  type TimelineSlice,
+} from '../data/portfolio';
 
 const defaultSlice = TIMELINE_SLICES.find((s) => s.id === 'google-l3') ?? TIMELINE_SLICES[0];
 
-function sliceStyle(slice: TimelineSlice): string {
+function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
   const bgMap: Record<TimelineSlice['variant'], string> = {
     accent: 'var(--m3-accent-container-strong)',
     slice1: 'var(--m3-slice-1)',
@@ -11,7 +17,9 @@ function sliceStyle(slice: TimelineSlice): string {
     slice3: 'var(--m3-slice-3)',
   };
   const borderColor = slice.variant === 'accent' ? 'var(--m3-accent)' : 'var(--m3-border-strong)';
-  return `left: ${slice.leftPct}%; width: ${slice.widthPct}%; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
+  const topPx = isMultiRow ? (slice.subRow === 1 ? 44 : 8) : 10;
+  const heightPx = isMultiRow ? 32 : 36;
+  return `left: ${slice.leftPct}%; width: ${slice.widthPct}%; top: ${topPx}px; height: ${heightPx}px; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
 }
 ---
 
@@ -76,7 +84,7 @@ function sliceStyle(slice: TimelineSlice): string {
 
   <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm" style="box-shadow: var(--m3-shadow);">
     <div id="trace-scroll-container" class="overflow-x-auto">
-      <div id="trace-grid-inner" class="min-w-[680px] relative">
+      <div id="trace-grid-inner" class="min-w-[720px] relative">
         <!-- Perfetto-style Vertical Hover Playhead -->
         <div
           id="trace-playhead"
@@ -88,57 +96,87 @@ function sliceStyle(slice: TimelineSlice): string {
             class="absolute top-1 -translate-x-1/2 px-1.5 py-0.5 rounded text-[10px] leading-none font-mono-tech whitespace-nowrap"
             style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
           >
-            2026
+            Apr 2026
           </span>
         </div>
 
-        <!-- Time Axis Header -->
+        <!-- Time Axis Header (exact 0..100% coordinate frame matching tracks & playhead) -->
         <div
           class="grid grid-cols-12 border-b text-xs font-mono-tech"
           style="background-color: var(--m3-surface-high); border-color: var(--m3-border); color: var(--m3-on-surface-subtle);"
         >
           <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">Track</div>
-          <div id="trace-ruler-area" class="col-span-9 relative py-2.5 px-3">
-            <div class="grid grid-cols-6 text-left">
-              <span>2021</span>
-              <span>2022</span>
-              <span>2023</span>
-              <span>2024</span>
-              <span>2025</span>
-              <span>2026 →</span>
-            </div>
+          <div id="trace-ruler-area" class="col-span-9 relative h-9">
+            {TIMELINE_YEAR_TICKS.map((tick) => (
+              <span
+                class={`absolute top-0 bottom-0 flex items-center whitespace-nowrap ${tick.pct > 0 ? 'border-l pl-1.5' : 'pl-2'}`}
+                style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
+              >
+                {tick.label}
+              </span>
+            ))}
           </div>
         </div>
 
         <!-- Tracks -->
-        {TIMELINE_TRACKS.map((track) => (
-          <div
-            data-track={track.id}
-            class="trace-track-row grid grid-cols-12 border-b"
-            style="border-color: var(--m3-border); background-color: var(--m3-track-bg);"
-          >
+        {TIMELINE_TRACKS.map((track) => {
+          const isMultiRow = (track.subRows ?? 1) > 1;
+          return (
             <div
-              class="col-span-3 px-4 py-3.5 border-r flex flex-col justify-center"
-              style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
+              data-track={track.id}
+              class="trace-track-row grid grid-cols-12 border-b"
+              style="border-color: var(--m3-border); background-color: var(--m3-track-bg);"
             >
-              <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
-              <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
+              <div
+                class="col-span-3 px-4 py-3.5 border-r flex flex-col justify-center"
+                style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
+              >
+                <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
+                <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
+              </div>
+              <div class={`col-span-9 relative ${isMultiRow ? 'h-[84px]' : 'h-14'}`}>
+                <!-- Faint vertical year gridlines aligned to ruler ticks -->
+                {TIMELINE_YEAR_TICKS.filter((t) => t.pct > 0).map((tick) => (
+                  <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute top-0 bottom-0 border-l"
+                    style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
+                  ></span>
+                ))}
+
+                {TIMELINE_SLICES.filter((s) => s.trackId === track.id).map((slice) =>
+                  slice.externalLabel ? (
+                    <button
+                      type="button"
+                      data-slice={slice.id}
+                      aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
+                      aria-label={`${slice.shortLabel} (${slice.duration})`}
+                      class="trace-slice absolute rounded-md cursor-pointer border overflow-visible"
+                      style={sliceStyle(slice, isMultiRow)}
+                    >
+                      <span
+                        class="absolute left-full top-1/2 -translate-y-1/2 ml-2 text-xs font-mono-tech whitespace-nowrap"
+                        style="color: var(--m3-on-surface);"
+                      >
+                        {slice.shortLabel}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      data-slice={slice.id}
+                      aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
+                      class={`trace-slice absolute rounded-lg px-2 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
+                      style={sliceStyle(slice, isMultiRow)}
+                    >
+                      {slice.shortLabel}
+                    </button>
+                  )
+                )}
+              </div>
             </div>
-            <div class="col-span-9 relative h-14 px-3 flex items-center">
-              {TIMELINE_SLICES.filter((s) => s.trackId === track.id).map((slice) => (
-                <button
-                  type="button"
-                  data-slice={slice.id}
-                  aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
-                  class={`trace-slice absolute h-9 rounded-lg px-2.5 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
-                  style={sliceStyle(slice)}
-                >
-                  {slice.shortLabel}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
 
