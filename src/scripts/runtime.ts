@@ -1,9 +1,13 @@
 import {
+  DEM_NODE_INFO,
   OOM_LANES,
   PROCESS_GRAPH_EDGES,
   PROCESS_GRAPH_NODES,
+  SKILL_TO_SLICES,
   TIMELINE_SLICES,
+  TRACK_DEFAULT_SLICE,
   type TimelineSlice,
+  type TimelineTrack,
 } from '../data/portfolio';
 
 interface AmbientNode {
@@ -888,10 +892,41 @@ export function initPortfolioRuntime(): void {
     { passive: true }
   );
 
-  // --- PERFETTO TIMELINE INTERACTIVITY ---
-  function selectSlice(id: string): void {
+  // --- UNIFIED PERFETTO TRACE, VISUAL PANELS, SKILL CROSS-HIGHLIGHT & DEM INTERACTIVITY ---
+  const traceSection = document.getElementById('timeline');
+  const traceScroll = document.getElementById('trace-scroll-container');
+  const traceGridInner = document.getElementById('trace-grid-inner');
+  const traceRulerArea = document.getElementById('trace-ruler-area');
+  const tracePlayhead = document.getElementById('trace-playhead');
+  const tracePlayheadLabel = document.getElementById('trace-playhead-label');
+  const inspTagsWrap = document.getElementById('insp-tags-wrap');
+  const visualPanels = document.querySelectorAll<HTMLElement>('.slice-visual-panel');
+  const skillFilterBadge = document.getElementById('skill-filter-badge');
+  const skillFilterLabel = document.getElementById('skill-filter-label');
+  const skillChips = document.querySelectorAll<HTMLButtonElement>('.skill-chip');
+  const demNodeBtns = document.querySelectorAll<HTMLButtonElement>('.dem-node-btn');
+  const demNodeStatus = document.getElementById('dem-node-status');
+
+  let activeSliceId = 'google-l3';
+  let activeTrackFilter: 'all' | TimelineTrack['id'] = 'all';
+  let activeSkill: string | null = null;
+
+  function ensureSliceVisibleHorizontally(id: string): void {
+    if (!traceScroll || traceScroll.scrollWidth <= traceScroll.clientWidth) return;
+    const btn = document.querySelector<HTMLElement>(`.trace-slice[data-slice="${id}"]`);
+    if (!btn) return;
+    const containerRect = traceScroll.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    if (btnRect.left < containerRect.left + 120 || btnRect.right > containerRect.right - 16) {
+      const targetLeft = traceScroll.scrollLeft + (btnRect.left - containerRect.left) - containerRect.width * 0.45;
+      traceScroll.scrollTo({ left: Math.max(0, targetLeft), behavior: motionScale > 0 ? 'smooth' : 'auto' });
+    }
+  }
+
+  function selectSlice(id: string, opts?: { syncHash?: boolean; scrollHorizontal?: boolean }): void {
     const data = sliceMap.get(id);
     if (!data) return;
+    activeSliceId = id;
 
     sliceButtons.forEach((btn) => {
       btn.setAttribute('aria-selected', String(btn.dataset.slice === id));
@@ -930,6 +965,10 @@ export function initPortfolioRuntime(): void {
       }
     }
 
+    if (inspTagsWrap) {
+      inspTagsWrap.classList.toggle('hidden', id === 'google-l3');
+    }
+
     if (linksEl) {
       linksEl.innerHTML = '';
       for (const link of data.links) {
@@ -937,11 +976,87 @@ export function initPortfolioRuntime(): void {
         a.href = link.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.className = 'underline';
+        a.className = 'underline font-medium';
         a.style.color = 'var(--m3-accent-text)';
         a.textContent = link.label;
         linksEl.appendChild(a);
       }
+    }
+
+    visualPanels.forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.visual !== id);
+    });
+
+    if (opts?.syncHash !== false) {
+      try {
+        history.replaceState(null, '', `#work=${id}`);
+      } catch (_) {}
+    }
+
+    if (opts?.scrollHorizontal) {
+      ensureSliceVisibleHorizontally(id);
+    }
+
+    if (id === 'google-intern') {
+      requestAnimationFrame(() => drawProcessGraph());
+    }
+  }
+
+  function applyTrackFilter(target: 'all' | TimelineTrack['id'], opts?: { autoSelect?: boolean }): void {
+    activeTrackFilter = target;
+    filterBtns.forEach((b) => {
+      const active = b.dataset.trackFilter === target;
+      b.style.backgroundColor = active ? 'var(--m3-accent)' : 'var(--m3-surface)';
+      b.style.color = active ? 'var(--m3-accent-on)' : 'var(--m3-on-surface-muted)';
+    });
+    trackRows.forEach((row) => {
+      row.classList.toggle('hidden', target !== 'all' && row.dataset.track !== target);
+    });
+
+    const currentSlice = sliceMap.get(activeSliceId);
+    if (target !== 'all' && currentSlice?.trackId !== target && opts?.autoSelect !== false) {
+      const nextId = TRACK_DEFAULT_SLICE[target];
+      if (nextId) selectSlice(nextId, { scrollHorizontal: true });
+    }
+  }
+
+  function applySkillHighlight(skill: string | null, opts?: { scrollToTrace?: boolean }): void {
+    activeSkill = skill;
+    const matches = skill ? SKILL_TO_SLICES[skill] ?? [] : [];
+
+    skillChips.forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(Boolean(skill && chip.dataset.skill === skill)));
+    });
+
+    if (!skill || matches.length === 0) {
+      sliceButtons.forEach((btn) => {
+        btn.classList.remove('skill-dimmed', 'skill-matched');
+      });
+      if (skillFilterBadge) {
+        skillFilterBadge.classList.add('hidden');
+        skillFilterBadge.classList.remove('inline-flex');
+      }
+      return;
+    }
+
+    applyTrackFilter('all', { autoSelect: false });
+
+    sliceButtons.forEach((btn) => {
+      const isMatch = Boolean(btn.dataset.slice && matches.includes(btn.dataset.slice));
+      btn.classList.toggle('skill-matched', isMatch);
+      btn.classList.toggle('skill-dimmed', !isMatch);
+    });
+
+    if (skillFilterBadge && skillFilterLabel) {
+      skillFilterLabel.textContent = `${skill} (${matches.length})`;
+      skillFilterBadge.classList.remove('hidden');
+      skillFilterBadge.classList.add('inline-flex');
+    }
+
+    selectSlice(matches[0], { scrollHorizontal: true });
+
+    if (opts?.scrollToTrace && traceSection) {
+      traceSection.scrollIntoView({ behavior: motionScale > 0 ? 'smooth' : 'auto', block: 'start' });
     }
   }
 
@@ -951,17 +1066,139 @@ export function initPortfolioRuntime(): void {
     });
   });
 
+  document.querySelectorAll<HTMLButtonElement>('[data-jump-slice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.jumpSlice;
+      if (!targetId) return;
+      if (activeTrackFilter !== 'all') applyTrackFilter('all', { autoSelect: false });
+      selectSlice(targetId, { scrollHorizontal: true });
+    });
+  });
+
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.trackFilter ?? 'all';
-      filterBtns.forEach((b) => {
-        const active = b === btn;
-        b.style.backgroundColor = active ? 'var(--m3-accent)' : 'var(--m3-surface)';
-        b.style.color = active ? 'var(--m3-accent-on)' : 'var(--m3-on-surface-muted)';
-      });
-      trackRows.forEach((row) => {
-        row.classList.toggle('hidden', target !== 'all' && row.dataset.track !== target);
-      });
+      const target = (btn.dataset.trackFilter ?? 'all') as 'all' | TimelineTrack['id'];
+      if (activeSkill) applySkillHighlight(null);
+      applyTrackFilter(target);
     });
+  });
+
+  skillFilterBadge?.addEventListener('click', () => applySkillHighlight(null));
+
+  skillChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const skill = chip.dataset.skill;
+      if (!skill) return;
+      if (activeSkill === skill) {
+        applySkillHighlight(null);
+        return;
+      }
+      const matches = SKILL_TO_SLICES[skill];
+      if (!matches || matches.length === 0) {
+        showToast(`${skill} · used across coursework & side projects`, 2200);
+        return;
+      }
+      applySkillHighlight(skill, { scrollToTrace: true });
+      const word = matches.length === 1 ? 'slice' : 'slices';
+      showToast(`${skill} · highlighted in ${matches.length} trace ${word}`, 2000);
+    });
+  });
+
+  // Interactive DEM Container Tiles
+  demNodeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nodeId = btn.dataset.demNode;
+      if (!nodeId) return;
+      demNodeBtns.forEach((b) => {
+        const active = b === btn;
+        b.setAttribute('aria-pressed', String(active));
+        b.style.borderColor = active ? 'var(--m3-accent)' : 'var(--m3-border)';
+      });
+      if (demNodeStatus && DEM_NODE_INFO[nodeId]) {
+        demNodeStatus.textContent = DEM_NODE_INFO[nodeId];
+      }
+    });
+  });
+
+  // Perfetto-style Vertical Hover Playhead across all 3 tracks
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (traceGridInner && traceRulerArea && tracePlayhead && tracePlayheadLabel) {
+    traceGridInner.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        const gridRect = traceGridInner.getBoundingClientRect();
+        const rulerRect = traceRulerArea.getBoundingClientRect();
+        const xInGrid = e.clientX - gridRect.left;
+        const xInRuler = e.clientX - rulerRect.left;
+        if (xInRuler < 0 || xInRuler > rulerRect.width) {
+          tracePlayhead.style.opacity = '0';
+          return;
+        }
+        const frac = Math.max(0, Math.min(0.999, xInRuler / rulerRect.width));
+        const totalMonths = Math.floor(frac * 72); // 2021..2026 (6 years)
+        const year = 2021 + Math.floor(totalMonths / 12);
+        const month = MONTHS[totalMonths % 12];
+        tracePlayhead.style.left = `${xInGrid.toFixed(1)}px`;
+        tracePlayhead.style.opacity = '1';
+        tracePlayheadLabel.textContent = `${month} ${year}`;
+        if (xInRuler < 32) {
+          tracePlayheadLabel.style.transform = 'translateX(0%)';
+        } else if (rulerRect.width - xInRuler < 32) {
+          tracePlayheadLabel.style.transform = 'translateX(-100%)';
+        } else {
+          tracePlayheadLabel.style.transform = 'translateX(-50%)';
+        }
+      },
+      { passive: true }
+    );
+    traceGridInner.addEventListener('pointerleave', () => {
+      tracePlayhead.style.opacity = '0';
+    });
+  }
+
+  // Keyboard Left/Right navigation across visible Perfetto slices
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (drawer && !drawer.classList.contains('translate-x-full')) return;
+
+    const inTraceFocus = Boolean(traceSection && traceSection.contains(document.activeElement));
+    const traceRect = traceSection?.getBoundingClientRect();
+    const traceInView = Boolean(traceRect && traceRect.top < window.innerHeight * 0.75 && traceRect.bottom > 120);
+    if (!inTraceFocus && !traceInView) return;
+
+    const visibleSlices = Array.from(sliceButtons)
+      .filter((btn) => {
+        const row = btn.closest('.trace-track-row');
+        return Boolean(row && !row.classList.contains('hidden'));
+      })
+      .sort((a, b) => (parseFloat(a.style.left) || 0) - (parseFloat(b.style.left) || 0));
+
+    if (visibleSlices.length === 0) return;
+    const currentIdx = visibleSlices.findIndex((btn) => btn.dataset.slice === activeSliceId);
+    const step = e.key === 'ArrowRight' ? 1 : -1;
+    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + step + visibleSlices.length) % visibleSlices.length;
+    const nextId = visibleSlices[nextIdx]?.dataset.slice;
+    if (!nextId) return;
+    e.preventDefault();
+    selectSlice(nextId, { scrollHorizontal: true });
+  });
+
+  // Honor #work=<sliceId> deep link on load, else default to google-l3
+  const hashMatch = (window.location.hash || '').match(/^#work=([a-z0-9-]+)$/i);
+  const initialSlice = hashMatch && sliceMap.has(hashMatch[1]) ? hashMatch[1] : 'google-l3';
+  selectSlice(initialSlice, { syncHash: false });
+
+  // Mobile UX: open trace scrolled to recent work (2024–2026) instead of 2021
+  requestAnimationFrame(() => {
+    if (traceScroll && traceScroll.scrollWidth > traceScroll.clientWidth) {
+      if (initialSlice === 'google-l3') {
+        traceScroll.scrollLeft = traceScroll.scrollWidth - traceScroll.clientWidth;
+      } else {
+        ensureSliceVisibleHorizontally(initialSlice);
+      }
+    }
   });
 }

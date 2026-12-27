@@ -7,6 +7,9 @@ import { STACK_CATEGORIES } from '../data/portfolio';
     <h2 id="stack-heading" class="text-2xl sm:text-3xl font-semibold tracking-tight" style="color: var(--m3-on-surface);">
       Languages &amp; Tooling
     </h2>
+    <p class="text-sm" style="color: var(--m3-on-surface-muted);">
+      Select any technology to highlight where it appears in the trace above.
+    </p>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -17,9 +20,15 @@ import { STACK_CATEGORIES } from '../data/portfolio';
         </h3>
         <div class="flex flex-wrap gap-2 text-xs font-mono-tech">
           {category.items.map((item) => (
-            <span class="px-2.5 py-1.5 rounded-lg m3-surface-high" style="color: var(--m3-on-surface);">
+            <button
+              type="button"
+              data-skill={item}
+              aria-pressed="false"
+              class="skill-chip px-2.5 py-1.5 rounded-lg m3-surface-high m3-interactive cursor-pointer"
+              style="color: var(--m3-on-surface);"
+            >
               {item}
-            </span>
+            </button>
           ))}
         </div>
       </div>

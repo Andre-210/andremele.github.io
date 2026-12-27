@@ -1,5 +1,5 @@
 ---
-import { TIMELINE_SLICES, TIMELINE_TRACKS, type TimelineSlice } from '../data/portfolio';
+import { PROFILE, TIMELINE_SLICES, TIMELINE_TRACKS, type TimelineSlice } from '../data/portfolio';
 
 const defaultSlice = TIMELINE_SLICES.find((s) => s.id === 'google-l3') ?? TIMELINE_SLICES[0];
 
@@ -19,59 +19,86 @@ function sliceStyle(slice: TimelineSlice): string {
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="space-y-1">
       <h2 id="timeline-heading" class="text-2xl sm:text-3xl font-semibold tracking-tight" style="color: var(--m3-on-surface);">
-        Experience &amp; Timeline
+        Experience &amp; Selected Work
       </h2>
       <p class="text-sm" style="color: var(--m3-on-surface-muted);">
-        Inspired by Perfetto’s trace viewer — select any slice to inspect scope, stack, and impact.
+        Click any slice on the Perfetto-style trace to inspect its interactive graph, preview, stack, and impact.
       </p>
     </div>
 
-    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Filter timeline tracks">
+    <div class="flex flex-wrap items-center gap-1.5 pb-1">
       <button
-        data-track-filter="all"
+        id="skill-filter-badge"
         type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
-        style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
+        class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-tech cursor-pointer border"
+        style="background-color: var(--m3-accent-container); border-color: var(--m3-accent); color: var(--m3-accent-text);"
       >
-        All
+        <span id="skill-filter-label">Skill</span>
+        <span aria-hidden="true">✕</span>
       </button>
-      <button
-        data-track-filter="google"
-        type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
-        style="color: var(--m3-on-surface-muted);"
-      >
-        Google
-      </button>
-      <button
-        data-track-filter="projects"
-        type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
-        style="color: var(--m3-on-surface-muted);"
-      >
-        Projects
-      </button>
-      <button
-        data-track-filter="education"
-        type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
-        style="color: var(--m3-on-surface-muted);"
-      >
-        Education
-      </button>
+
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="Filter timeline tracks">
+        <button
+          data-track-filter="all"
+          type="button"
+          class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+          style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
+        >
+          All
+        </button>
+        <button
+          data-track-filter="google"
+          type="button"
+          class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
+          style="color: var(--m3-on-surface-muted);"
+        >
+          Google
+        </button>
+        <button
+          data-track-filter="projects"
+          type="button"
+          class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
+          style="color: var(--m3-on-surface-muted);"
+        >
+          Projects
+        </button>
+        <button
+          data-track-filter="education"
+          type="button"
+          class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
+          style="color: var(--m3-on-surface-muted);"
+        >
+          Education
+        </button>
+      </div>
     </div>
   </div>
 
   <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm" style="box-shadow: var(--m3-shadow);">
-    <div class="overflow-x-auto">
-      <div class="min-w-[680px]">
+    <div id="trace-scroll-container" class="overflow-x-auto">
+      <div id="trace-grid-inner" class="min-w-[680px] relative">
+        <!-- Perfetto-style Vertical Hover Playhead -->
+        <div
+          id="trace-playhead"
+          class="pointer-events-none absolute top-0 bottom-0 z-20 opacity-0 transition-opacity duration-100"
+          style="left: 75%; width: 1px; background-color: var(--m3-accent);"
+        >
+          <span
+            id="trace-playhead-label"
+            class="absolute top-1 -translate-x-1/2 px-1.5 py-0.5 rounded text-[10px] leading-none font-mono-tech whitespace-nowrap"
+            style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
+          >
+            2026
+          </span>
+        </div>
+
         <!-- Time Axis Header -->
         <div
           class="grid grid-cols-12 border-b text-xs font-mono-tech"
           style="background-color: var(--m3-surface-high); border-color: var(--m3-border); color: var(--m3-on-surface-subtle);"
         >
           <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">Track</div>
-          <div class="col-span-9 relative py-2.5 px-3">
+          <div id="trace-ruler-area" class="col-span-9 relative py-2.5 px-3">
             <div class="grid grid-cols-6 text-left">
               <span>2021</span>
               <span>2022</span>
@@ -115,8 +142,8 @@ function sliceStyle(slice: TimelineSlice): string {
       </div>
     </div>
 
-    <!-- Perfetto Bottom Slice Details Inspector -->
-    <div id="slice-inspector" class="p-5 sm:p-6 space-y-4" style="background-color: var(--m3-surface-solid);">
+    <!-- Unified Slice Details + Visual Artifact Inspector -->
+    <div id="slice-inspector" class="p-5 sm:p-6 space-y-5" style="background-color: var(--m3-surface-solid);">
       <div class="flex flex-wrap items-start justify-between gap-4 border-b pb-4" style="border-color: var(--m3-border);">
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tech">
@@ -134,27 +161,238 @@ function sliceStyle(slice: TimelineSlice): string {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <div class="md:col-span-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Scope, Bullets, Tech Stack, Links -->
+        <div class="lg:col-span-6 space-y-5">
           <ul id="insp-bullets" class="space-y-2.5 text-sm leading-relaxed list-disc pl-5" style="color: var(--m3-on-surface-muted);">
             {defaultSlice.bullets.map((bullet) => <li>{bullet}</li>)}
           </ul>
-        </div>
-        <div class="md:col-span-4 space-y-3">
-          <div class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">Technologies</div>
-          <div id="insp-tags" class="flex flex-wrap gap-1.5">
-            {defaultSlice.tags.map((tag) => (
-              <span class="px-2.5 py-1 rounded-md text-xs font-mono-tech m3-surface-high" style="color: var(--m3-on-surface);">
-                {tag}
-              </span>
-            ))}
+
+          <div id="insp-tags-wrap" class="hidden space-y-2 pt-1">
+            <div class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">Technologies</div>
+            <div id="insp-tags" class="flex flex-wrap gap-1.5">
+              {defaultSlice.tags.map((tag) => (
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono-tech m3-surface-high" style="color: var(--m3-on-surface);">
+                  {tag}
+                </span>
+              ))}
+            </div>
           </div>
-          <div id="insp-links" class="pt-1 flex flex-wrap gap-3 text-xs font-mono-tech">
+
+          <div id="insp-links" class="flex flex-wrap gap-3 text-xs font-mono-tech">
             {defaultSlice.links.map((link) => (
-              <a href={link.url} target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--m3-accent-text);">
+              <a href={link.url} target="_blank" rel="noopener noreferrer" class="underline font-medium" style="color: var(--m3-accent-text);">
                 {link.label}
               </a>
             ))}
+          </div>
+        </div>
+
+        <!-- Right Column: Per-Slice Visual / Interactive Artifact Panels -->
+        <div class="lg:col-span-6">
+          <!-- Visual 1: Google L3 — Clean Day-to-Day Stack Card -->
+          <div data-visual="google-l3" class="slice-visual-panel rounded-xl p-4 border space-y-3.5" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech pb-2.5 border-b" style="border-color: var(--m3-border);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">Day-to-Day Stack</span>
+              <span style="color: var(--m3-accent-text);">Android · AOSP</span>
+            </div>
+            <div class="space-y-2.5 text-xs font-mono-tech">
+              <div class="flex items-center justify-between gap-3">
+                <span style="color: var(--m3-on-surface-subtle);">Languages</span>
+                <span style="color: var(--m3-on-surface);">Java · Kotlin</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span style="color: var(--m3-on-surface-subtle);">Focus</span>
+                <span style="color: var(--m3-on-surface);">Glide · Android Bitmaps · AOSP</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span style="color: var(--m3-on-surface-subtle);">Tooling &amp; Data</span>
+                <span style="color: var(--m3-on-surface);">ADB · Protobuf · SQL</span>
+              </div>
+            </div>
+            <div class="pt-2.5 border-t flex items-center justify-between gap-2 text-xs font-mono-tech" style="border-color: var(--m3-border);">
+              <span style="color: var(--m3-on-surface-subtle);">Previous Google project</span>
+              <button type="button" data-jump-slice="google-intern" class="underline cursor-pointer" style="color: var(--m3-accent-text);">
+                See Intern Process Graph →
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual 2: Google SWE Intern — Interactive OOM-Grouped Android Process Graph -->
+          <div data-visual="google-intern" class="slice-visual-panel hidden rounded-xl p-3.5 border space-y-2.5" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between gap-2 text-xs font-mono-tech">
+              <span id="proc-graph-status" class="truncate" style="color: var(--m3-on-surface-muted);">Drag or click any process to inspect Binder IPCs</span>
+              <button id="proc-graph-reset" type="button" class="underline cursor-pointer shrink-0" style="color: var(--m3-accent-text);">Reset</button>
+            </div>
+            <canvas
+              id="process-graph-canvas"
+              class="w-full block rounded-lg cursor-grab active:cursor-grabbing select-none"
+              style="height: 224px; touch-action: none;"
+              aria-label="Interactive Android process relationship graph grouped by OOM score with Binder IPC edges"
+            ></canvas>
+            <div class="flex items-center justify-between text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">
+              <span>Grouped by Android OOM score</span>
+              <span>Arrows: Binder IPC links</span>
+            </div>
+          </div>
+
+          <!-- Visual 3: Docker Exploit Mapper (DEM) — Interactive Cluster Topology & CVE Preview -->
+          <div data-visual="dem" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3.5" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech pb-2.5 border-b" style="border-color: var(--m3-border);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">Cluster Topology · Neo4j</span>
+              <span style="color: var(--m3-accent-text);">Trivy + Grype + Dockle</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-xs font-mono-tech">
+              <button
+                type="button"
+                data-dem-node="api-gateway"
+                aria-pressed="false"
+                class="dem-node-btn text-left rounded-lg p-3 border m3-interactive cursor-pointer"
+                style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);"
+              >
+                <div style="color: var(--m3-on-surface-subtle);">api-gateway</div>
+                <div class="font-semibold mt-1" style="color: var(--m3-on-surface);">:8080 open</div>
+                <div class="mt-1.5" style="color: var(--m3-warn);">2 medium</div>
+              </button>
+              <button
+                type="button"
+                data-dem-node="worker-node"
+                aria-pressed="true"
+                class="dem-node-btn text-left rounded-lg p-3 border m3-interactive cursor-pointer"
+                style="background-color: var(--m3-surface-solid); border-color: var(--m3-accent);"
+              >
+                <div style="color: var(--m3-on-surface-subtle);">worker-node</div>
+                <div class="font-semibold mt-1" style="color: var(--m3-on-surface);">privileged</div>
+                <div class="mt-1.5" style="color: var(--m3-bad);">1 critical CVE</div>
+              </button>
+              <button
+                type="button"
+                data-dem-node="redis-cache"
+                aria-pressed="false"
+                class="dem-node-btn text-left rounded-lg p-3 border m3-interactive cursor-pointer"
+                style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);"
+              >
+                <div style="color: var(--m3-on-surface-subtle);">redis-cache</div>
+                <div class="font-semibold mt-1" style="color: var(--m3-on-surface);">internal net</div>
+                <div class="mt-1.5" style="color: var(--m3-ok);">compliant</div>
+              </button>
+            </div>
+            <div id="dem-node-status" class="text-xs font-mono-tech pt-1 leading-relaxed" style="color: var(--m3-on-surface-muted);">
+              worker-node · privileged:true · Grype: 1 critical CVE · Metasploit check ready
+            </div>
+          </div>
+
+          <!-- Visual 4: ARCD — Real Web App Screenshot -->
+          <div data-visual="arcd" class="slice-visual-panel hidden rounded-xl p-3 border space-y-2.5" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <img
+              src={PROFILE.arcdPreviewUrl}
+              alt="ARCD Generative Interior Design web app screenshot"
+              width="640"
+              height="388"
+              decoding="async"
+              class="w-full h-48 sm:h-52 object-cover rounded-lg border"
+              style="border-color: var(--m3-border-strong);"
+            />
+            <div class="flex items-center justify-between text-xs font-mono-tech px-0.5" style="color: var(--m3-on-surface-subtle);">
+              <span>Explore ARCD · Streamlit + Vertex Vision AI</span>
+              <span style="color: var(--m3-accent-text);">15 rooms × 100 styles</span>
+            </div>
+          </div>
+
+          <!-- Visual 5: Character-Level Shakespeare LLM — Training Curve Preview -->
+          <div data-visual="llm" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">PyTorch · char-lm training loss</span>
+              <span style="color: var(--m3-accent-text);">GPU tensor batching</span>
+            </div>
+            <div class="rounded-lg p-3 border" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);">
+              <svg viewBox="0 0 280 96" class="w-full h-28" role="img" aria-label="Neural language model training loss curve">
+                <line x1="10" y1="84" x2="270" y2="84" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" />
+                <line x1="10" y1="48" x2="270" y2="48" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3" stroke-width="1" />
+                <path d="M 12 16 Q 58 60, 124 68 T 266 76" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--m3-accent);" />
+                <circle cx="266" cy="76" r="3.5" fill="currentColor" style="color: var(--m3-accent);" />
+              </svg>
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono-tech" style="color: var(--m3-on-surface-muted);">
+              <span>"To be, or not to be..." → next char</span>
+              <span style="color: var(--m3-on-surface-subtle);">Google Colab</span>
+            </div>
+          </div>
+
+          <!-- Visual 6: Google Tech Exchange — Program Deliverables Quick-Jump -->
+          <div data-visual="tech-exchange" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech pb-2 border-b" style="border-color: var(--m3-border);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">Program Projects Built</span>
+              <span style="color: var(--m3-accent-text);">Google SWE Mentored</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                data-jump-slice="arcd"
+                class="text-left rounded-lg p-3 border m3-interactive cursor-pointer space-y-1"
+                style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);"
+              >
+                <div class="text-xs font-mono-tech" style="color: var(--m3-accent-text);">Vertex AI · BigQuery</div>
+                <div class="text-sm font-semibold" style="color: var(--m3-on-surface);">ARCD Interior Design</div>
+                <div class="text-xs" style="color: var(--m3-on-surface-muted);">1,000+ generated concepts · Inspect screenshot →</div>
+              </button>
+              <button
+                type="button"
+                data-jump-slice="llm"
+                class="text-left rounded-lg p-3 border m3-interactive cursor-pointer space-y-1"
+                style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);"
+              >
+                <div class="text-xs font-mono-tech" style="color: var(--m3-accent-text);">Python · PyTorch</div>
+                <div class="text-sm font-semibold" style="color: var(--m3-on-surface);">Shakespeare Char-LLM</div>
+                <div class="text-xs" style="color: var(--m3-on-surface-muted);">GPU batched training loop · Inspect curve →</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual 7: UTEP — Academic Snapshot -->
+          <div data-visual="utep" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech pb-2 border-b" style="border-color: var(--m3-border);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">Academic Snapshot</span>
+              <span style="color: var(--m3-accent-text);">Class of 2025</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs font-mono-tech">
+              <div class="rounded-lg p-3 border" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);">
+                <div style="color: var(--m3-on-surface-subtle);">Major GPA</div>
+                <div class="text-base font-semibold mt-0.5" style="color: var(--m3-on-surface);">3.68 / 4.00</div>
+              </div>
+              <div class="rounded-lg p-3 border" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);">
+                <div style="color: var(--m3-on-surface-subtle);">Minor</div>
+                <div class="text-base font-semibold mt-0.5" style="color: var(--m3-on-surface);">Economics</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs font-mono-tech">
+              <span class="px-2 py-1 rounded-md m3-surface-solid" style="color: var(--m3-on-surface-muted);">Operating Systems</span>
+              <span class="px-2 py-1 rounded-md m3-surface-solid" style="color: var(--m3-on-surface-muted);">Computer Architecture</span>
+              <span class="px-2 py-1 rounded-md m3-surface-solid" style="color: var(--m3-on-surface-muted);">Adv. Data Structures</span>
+              <span class="px-2 py-1 rounded-md m3-surface-solid" style="color: var(--m3-on-surface-muted);">PL Concepts</span>
+              <span class="px-2 py-1 rounded-md m3-surface-solid" style="color: var(--m3-on-surface-muted);">Automata</span>
+            </div>
+          </div>
+
+          <!-- Visual 8: EPCC & EPA Grant -->
+          <div data-visual="epcc" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
+            <div class="flex items-center justify-between text-xs font-mono-tech pb-2 border-b" style="border-color: var(--m3-border);">
+              <span class="font-semibold" style="color: var(--m3-on-surface);">Honors &amp; Community Impact</span>
+              <span style="color: var(--m3-accent-text);">El Paso, TX</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs font-mono-tech">
+              <div class="rounded-lg p-3 border" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);">
+                <div style="color: var(--m3-on-surface-subtle);">Overall GPA</div>
+                <div class="text-base font-semibold mt-0.5" style="color: var(--m3-ok);">4.00 / 4.00</div>
+              </div>
+              <div class="rounded-lg p-3 border" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);">
+                <div style="color: var(--m3-on-surface-subtle);">U.S. EPA Grant</div>
+                <div class="text-base font-semibold mt-0.5" style="color: var(--m3-on-surface);">$10,000</div>
+              </div>
+            </div>
+            <div class="rounded-lg p-3 border text-xs leading-relaxed" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border); color: var(--m3-on-surface-muted);">
+              Secretary for <strong style="color: var(--m3-on-surface);">Keystone Heritage Park Restoration</strong> (Insights &amp; U.S. EPA), coordinating milestones and equipment for Hügelkultur park restoration.
+            </div>
           </div>
         </div>
       </div>

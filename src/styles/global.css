@@ -223,7 +223,8 @@
 
 .trace-slice {
   transition: filter calc(140ms * var(--motion-scale)) ease,
-              box-shadow calc(140ms * var(--motion-scale)) ease;
+              box-shadow calc(140ms * var(--motion-scale)) ease,
+              opacity calc(160ms * var(--motion-scale)) ease;
 }
 
 .trace-slice:hover {
@@ -236,6 +237,26 @@
 
 .trace-slice[aria-selected="true"] {
   box-shadow: inset 0 0 0 2px var(--m3-accent);
+}
+
+.trace-slice.skill-dimmed {
+  opacity: 0.36;
+}
+
+.trace-slice.skill-matched {
+  box-shadow: inset 0 0 0 1.5px var(--m3-accent);
+}
+
+.skill-chip {
+  transition: background-color calc(140ms * var(--motion-scale)) ease,
+              border-color calc(140ms * var(--motion-scale)) ease,
+              color calc(140ms * var(--motion-scale)) ease;
+}
+
+.skill-chip[aria-pressed="true"] {
+  background-color: var(--m3-accent) !important;
+  color: var(--m3-accent-on) !important;
+  border-color: var(--m3-accent) !important;
 }
 
 #dev-drawer {

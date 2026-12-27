@@ -124,12 +124,12 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     variant: 'slice1',
     trackLabel: 'Google · Android Orchestration Frameworks',
     duration: 'May 2025 – Aug 2025 · Mountain View, CA',
-    title: 'Software Engineering Intern — Orchestration Frameworks',
+    title: 'Software Engineering Intern — Android Process Graph & Protobuf Diagnostics',
     impact: 'Protobuf metadata deploying on 2B+ devices',
     bullets: [
       'Extended Android Protocol Buffers to capture critical process relationship metadata, shipping contributions slated for 2B+ Android devices.',
       'Built a Python decoding pipeline to transform Android Protobuf payloads into structured JSON for interactive inspection.',
-      'Developed an Angular + TypeScript + D3.js web application rendering interactive process dependency graphs grouped by OOM score, streamlining Android Framework debugging workflows.',
+      'Developed an Angular + TypeScript + D3.js web application rendering interactive process dependency graphs grouped by OOM score so Android Framework engineers can inspect Binder IPC relationships visually.',
     ],
     tags: ['Protobuf', 'Python', 'Java', 'TypeScript', 'Angular', 'D3.js', 'Jasmine'],
     links: [],
@@ -160,7 +160,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     leftPct: 49,
     widthPct: 12,
     variant: 'slice2',
-    trackLabel: 'Google Tech Exchange',
+    trackLabel: 'Google Tech Exchange · 2024',
     duration: 'Jan 2024 – May 2024',
     title: 'ARCD — Generative AI Interior Design Web App',
     impact: '1,000+ generated design concepts',
@@ -178,7 +178,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     leftPct: 62,
     widthPct: 10,
     variant: 'slice3',
-    trackLabel: 'Google Tech Exchange',
+    trackLabel: 'Google Tech Exchange · 2024',
     duration: 'May 2024',
     title: 'Character-Level Shakespeare Language Model',
     impact: 'Built from scratch in PyTorch with Google SWE mentorship',
@@ -201,7 +201,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     title: 'Docker Exploit Mapper (DEM) — Team Lead (7 Engineers)',
     impact: 'Saves DEVCOM analysts 40+ hrs/month',
     bullets: [
-      'Led a 7-engineer team building a container security assessment web platform for DEVCOM penetration testers.',
+      'Led a 7-engineer team building an automated container security assessment web platform for DEVCOM penetration testers.',
       'Engineered automated container discovery and Neo4j topology visualization using Docker API and Nmap, integrated with Trivy, Grype, and Dockle CVE/compliance scanners.',
       'Enabled controlled exploit validation workflows via Metasploit and Gobuster, automating repetitive manual assessments.',
     ],
@@ -245,6 +245,44 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     links: [],
   },
 ];
+
+export const TRACK_DEFAULT_SLICE: Record<TimelineTrack['id'], string> = {
+  google: 'google-l3',
+  projects: 'dem',
+  education: 'utep',
+};
+
+export const SKILL_TO_SLICES: Record<string, string[]> = {
+  Java: ['google-l3', 'google-intern', 'utep'],
+  Kotlin: ['google-l3'],
+  Python: ['google-intern', 'dem', 'arcd', 'llm', 'tech-exchange', 'utep'],
+  TypeScript: ['google-intern'],
+  SQL: ['google-l3', 'utep'],
+  C: ['utep'],
+  JavaScript: ['google-intern'],
+  AOSP: ['google-l3'],
+  ADB: ['google-l3'],
+  Glide: ['google-l3'],
+  'Android Bitmaps': ['google-l3'],
+  Protobuf: ['google-l3', 'google-intern'],
+  Docker: ['dem'],
+  Angular: ['google-intern'],
+  'D3.js': ['google-intern'],
+  PyTorch: ['llm', 'tech-exchange'],
+  Jasmine: ['google-intern'],
+  'HTML / CSS': ['arcd'],
+  BigQuery: ['arcd', 'tech-exchange'],
+  Neo4j: ['dem'],
+  'Google Cloud': ['arcd', 'tech-exchange'],
+  'Vertex AI': ['arcd', 'tech-exchange'],
+  'Git / GitHub': ['google-l3', 'google-intern', 'dem', 'arcd'],
+};
+
+export const DEM_NODE_INFO: Record<string, string> = {
+  'api-gateway': 'api-gateway · Nmap :8080 open · Trivy: 2 medium CVEs · Gobuster enum ready',
+  'worker-node': 'worker-node · privileged:true · Grype: 1 critical CVE · Metasploit check ready',
+  'redis-cache': 'redis-cache · internal bridge only · Dockle CIS: PASS · 0 high/critical CVEs',
+};
 
 export const OOM_LANES: OomLaneDef[] = [
   { title: 'System', range: 'oom -900', minRx: 0.01, maxRx: 0.33 },
