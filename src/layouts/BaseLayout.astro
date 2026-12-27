@@ -1,0 +1,67 @@
+---
+import '../styles/global.css';
+import { PROFILE } from '../data/portfolio';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${PROFILE.name} — Android Platform Performance & System Health SWE`,
+  description = PROFILE.metaDescription,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://andremele.dev/" />
+
+    <!-- Open Graph / Social Previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://andremele.dev/" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://andremele.dev/portrait.webp" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#0e1113" />
+  </head>
+  <body class="m-0 p-0 antialiased">
+    <div id="portfolio-root" data-theme="dark" data-seed="android" class="min-h-screen">
+      <!-- Restore saved Material 3 theme/seed before first paint to prevent flash -->
+      <script is:inline>
+        (function () {
+          try {
+            var root = document.getElementById('portfolio-root');
+            if (!root) return;
+            var savedTheme = localStorage.getItem('am_theme');
+            var savedSeed = localStorage.getItem('am_seed');
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+              root.setAttribute('data-theme', savedTheme);
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+              root.setAttribute('data-theme', 'light');
+            }
+            if (savedSeed && ['android', 'pixel', 'terracotta', 'mono'].indexOf(savedSeed) !== -1) {
+              root.setAttribute('data-seed', savedSeed);
+            }
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              root.style.setProperty('--motion-scale', '0');
+            }
+          } catch (_) {}
+        })();
+      </script>
+      <slot />
+    </div>
+  </body>
+</html>

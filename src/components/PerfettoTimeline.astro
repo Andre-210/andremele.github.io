@@ -1,0 +1,164 @@
+---
+import { TIMELINE_SLICES, TIMELINE_TRACKS, type TimelineSlice } from '../data/portfolio';
+
+const defaultSlice = TIMELINE_SLICES.find((s) => s.id === 'google-l3') ?? TIMELINE_SLICES[0];
+
+function sliceStyle(slice: TimelineSlice): string {
+  const bgMap: Record<TimelineSlice['variant'], string> = {
+    accent: 'var(--m3-accent-container-strong)',
+    slice1: 'var(--m3-slice-1)',
+    slice2: 'var(--m3-slice-2)',
+    slice3: 'var(--m3-slice-3)',
+  };
+  const borderColor = slice.variant === 'accent' ? 'var(--m3-accent)' : 'var(--m3-border-strong)';
+  return `left: ${slice.leftPct}%; width: ${slice.widthPct}%; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
+}
+---
+
+<section id="timeline" aria-labelledby="timeline-heading" class="space-y-5 lb-pad scroll-mt-24">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <p class="font-mono-tech text-xs uppercase tracking-widest" style="color: var(--m3-accent-text);">01 · Execution Trace</p>
+      <h2 id="timeline-heading" class="text-2xl sm:text-3xl font-semibold tracking-tight" style="color: var(--m3-on-surface);">
+        Career &amp; Engineering Timeline
+      </h2>
+      <p class="text-sm" style="color: var(--m3-on-surface-muted);">
+        Modeled after Perfetto’s trace viewer — select any slice to inspect scope, stack, and impact.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Filter trace tracks">
+      <button
+        data-track-filter="all"
+        type="button"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech cursor-pointer"
+        style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
+      >
+        All Tracks (3)
+      </button>
+      <button
+        data-track-filter="google"
+        type="button"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        style="color: var(--m3-on-surface-muted);"
+      >
+        Google
+      </button>
+      <button
+        data-track-filter="projects"
+        type="button"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        style="color: var(--m3-on-surface-muted);"
+      >
+        Systems Projects
+      </button>
+      <button
+        data-track-filter="education"
+        type="button"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        style="color: var(--m3-on-surface-muted);"
+      >
+        Education
+      </button>
+    </div>
+  </div>
+
+  <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm">
+    <div class="overflow-x-auto">
+      <div class="min-w-[680px]">
+        <!-- Time Axis Header -->
+        <div
+          class="grid grid-cols-12 border-b text-xs font-mono-tech"
+          style="background-color: var(--m3-surface-high); border-color: var(--m3-border); color: var(--m3-on-surface-subtle);"
+        >
+          <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">TRACK / THREAD</div>
+          <div class="col-span-9 relative py-2.5 px-3">
+            <div class="grid grid-cols-6 text-left">
+              <span>2021</span>
+              <span>2022</span>
+              <span>2023</span>
+              <span>2024</span>
+              <span>2025</span>
+              <span>2026 →</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tracks -->
+        {TIMELINE_TRACKS.map((track) => (
+          <div
+            data-track={track.id}
+            class="trace-track-row grid grid-cols-12 border-b"
+            style="border-color: var(--m3-border); background-color: var(--m3-track-bg);"
+          >
+            <div
+              class="col-span-3 px-4 py-3.5 border-r flex flex-col justify-center"
+              style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
+            >
+              <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
+              <span class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">{track.tid}</span>
+            </div>
+            <div class="col-span-9 relative h-14 px-3 flex items-center">
+              {TIMELINE_SLICES.filter((s) => s.trackId === track.id).map((slice) => (
+                <button
+                  type="button"
+                  data-slice={slice.id}
+                  aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
+                  class={`trace-slice absolute h-9 rounded-md px-2.5 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
+                  style={sliceStyle(slice)}
+                >
+                  {slice.shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Perfetto Bottom Slice Details Inspector (SSR-populated with defaultSlice for instant FCP) -->
+    <div id="slice-inspector" class="p-5 sm:p-6 space-y-4" style="background-color: var(--m3-surface-solid);">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b pb-4" style="border-color: var(--m3-border);">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tech">
+            <span id="insp-track" class="px-2 py-0.5 rounded" style="background-color: var(--m3-accent-container); color: var(--m3-accent-text);">
+              {defaultSlice.trackLabel}
+            </span>
+            <span id="insp-duration" style="color: var(--m3-on-surface-subtle);">{defaultSlice.duration}</span>
+          </div>
+          <h3 id="insp-title" class="text-lg sm:text-xl font-semibold" style="color: var(--m3-on-surface);">
+            {defaultSlice.title}
+          </h3>
+        </div>
+        <div id="insp-impact" class="px-3 py-1.5 rounded-lg text-xs font-mono-tech m3-surface-high" style="color: var(--m3-accent-text);">
+          {defaultSlice.impact}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div class="md:col-span-8">
+          <ul id="insp-bullets" class="space-y-2.5 text-sm leading-relaxed list-disc pl-5" style="color: var(--m3-on-surface-muted);">
+            {defaultSlice.bullets.map((bullet) => <li>{bullet}</li>)}
+          </ul>
+        </div>
+        <div class="md:col-span-4 space-y-3">
+          <div class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--m3-on-surface-subtle);">Concrete Stack</div>
+          <div id="insp-tags" class="flex flex-wrap gap-1.5">
+            {defaultSlice.tags.map((tag) => (
+              <span class="px-2.5 py-1 rounded-md text-xs font-mono-tech m3-surface-high" style="color: var(--m3-on-surface);">
+                {tag}
+              </span>
+            ))}
+          </div>
+          <div id="insp-links" class="pt-1 flex flex-wrap gap-3 text-xs font-mono-tech">
+            {defaultSlice.links.map((link) => (
+              <a href={link.url} target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--m3-accent-text);">
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from '../components/Navbar.astro';
+import SocialDock from '../components/SocialDock.astro';
+import HeroSection from '../components/HeroSection.astro';
+import PerfettoTimeline from '../components/PerfettoTimeline.astro';
+import SystemsWork from '../components/SystemsWork.astro';
+import TechStack from '../components/TechStack.astro';
+import Footer from '../components/Footer.astro';
+import DevOptionsDrawer from '../components/DevOptionsDrawer.astro';
+---
+
+<BaseLayout>
+  <!-- Zero-Jank Canvas Ambient Node Graph (toggleable in Dev Options) -->
+  <canvas id="ambient-graph-canvas" aria-hidden="true"></canvas>
+
+  <SocialDock />
+  <Navbar />
+
+  <main
+    id="top"
+    class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 xl:pl-20 py-10 sm:py-16 space-y-20 sm:space-y-24 pb-24 xl:pb-16"
+  >
+    <HeroSection />
+    <PerfettoTimeline />
+    <SystemsWork />
+    <TechStack />
+  </main>
+
+  <Footer />
+  <DevOptionsDrawer />
+
+  <script>
+    import { initPortfolioRuntime } from '../scripts/runtime';
+    initPortfolioRuntime();
+  </script>
+</BaseLayout>

@@ -1,0 +1,116 @@
+---
+import { PROFILE } from '../data/portfolio';
+---
+
+<header
+  class="sticky top-0 z-40 border-b backdrop-blur-md"
+  style="background-color: var(--m3-nav-bg); border-color: var(--m3-border);"
+>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <a
+      href="#about"
+      class="flex items-center gap-2.5 text-sm font-semibold tracking-tight shrink-0"
+      style="color: var(--m3-on-surface);"
+    >
+      <span
+        class="w-7 h-7 rounded-lg flex items-center justify-center font-mono-tech text-xs font-bold"
+        style="background-color: var(--m3-accent-container); color: var(--m3-accent-text);"
+      >
+        AM
+      </span>
+      <span>{PROFILE.brand}</span>
+    </a>
+
+    <!-- Primary Navigation Bar (Desktop) -->
+    <nav
+      aria-label="Primary navigation"
+      class="hidden md:flex items-center gap-1 p-1 rounded-full m3-surface-high text-xs font-medium"
+    >
+      <a href="#about" class="nav-pill-item px-3.5 py-1.5 rounded-full transition-colors" style="color: var(--m3-on-surface);">About</a>
+      <a href="#timeline" class="nav-pill-item px-3.5 py-1.5 rounded-full transition-colors" style="color: var(--m3-on-surface);">Timeline</a>
+      <a href="#projects" class="nav-pill-item px-3.5 py-1.5 rounded-full transition-colors" style="color: var(--m3-on-surface);">Work</a>
+      <a href="#stack" class="nav-pill-item px-3.5 py-1.5 rounded-full transition-colors" style="color: var(--m3-on-surface);">Stack</a>
+      <a
+        href={PROFILE.resumeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-pill-item inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors"
+        style="color: var(--m3-accent-text);"
+      >
+        <span>Resume</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <!-- Live FPS / Jank Pill -->
+      <button
+        id="nav-fps-btn"
+        type="button"
+        title="Toggle pinned HWUI frame profiler"
+        class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface-high m3-interactive cursor-pointer"
+        style="color: var(--m3-on-surface);"
+      >
+        <span id="nav-fps-text">60 fps</span>
+        <span style="color: var(--m3-on-surface-subtle);">·</span>
+        <span id="nav-jank-text" style="color: var(--m3-ok);">0 jank</span>
+      </button>
+
+      <!-- Theme toggle -->
+      <button
+        id="nav-theme-btn"
+        type="button"
+        aria-label="Toggle light or dark theme"
+        class="p-2 rounded-full m3-surface-high m3-interactive cursor-pointer"
+        style="color: var(--m3-on-surface);"
+      >
+        <svg id="theme-icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg id="theme-icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <!-- Dev Options Trigger -->
+      <button
+        id="open-dev-options"
+        type="button"
+        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-opacity hover:opacity-90"
+        style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+        </svg>
+        <span>Dev Options</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Mobile Navigation Strip -->
+  <nav
+    aria-label="Mobile navigation"
+    class="md:hidden border-t px-4 py-2 flex items-center gap-4 overflow-x-auto whitespace-nowrap text-xs font-medium"
+    style="border-color: var(--m3-border); color: var(--m3-on-surface-muted);"
+  >
+    <a href="#about" style="color: var(--m3-on-surface);">About</a>
+    <a href="#timeline" style="color: var(--m3-on-surface);">Timeline</a>
+    <a href="#projects" style="color: var(--m3-on-surface);">Work</a>
+    <a href="#stack" style="color: var(--m3-on-surface);">Stack</a>
+    <a
+      href={PROFILE.resumeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono-tech"
+      style="color: var(--m3-accent-text);"
+    >
+      Resume PDF
+    </a>
+  </nav>
+</header>
