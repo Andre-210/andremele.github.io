@@ -6,8 +6,10 @@ import {
   SKILL_TO_SLICES,
   TIMELINE_SLICES,
   TIMELINE_START_YEAR,
-  TIMELINE_TOTAL_MONTHS,
   TRACK_DEFAULT_SLICE,
+  getSliceSpan,
+  getTimelineTotalMonths,
+  getTimelineYearTicks,
   pctToMonthIndex,
   type TimelineSlice,
   type TimelineTrack,
@@ -1123,6 +1125,52 @@ export function initPortfolioRuntime(): void {
     });
   });
 
+  // --- DYNAMIC LIVE DATE SYNC (Automatically expands ongoing L3 slice & year ticks into 2027+) ---
+  const liveNow = new Date();
+  const liveTotalMonths = getTimelineTotalMonths(liveNow);
+  const footerYearEl = document.getElementById('footer-year');
+  if (footerYearEl) footerYearEl.textContent = String(liveNow.getFullYear());
+
+  const buildTotalMonths = Number(traceGridInner?.dataset.buildMonths ?? '0');
+  if (liveTotalMonths !== buildTotalMonths && traceRulerArea) {
+    const liveTicks = getTimelineYearTicks(liveTotalMonths);
+
+    // 1. Rebuild year ruler ticks
+    traceRulerArea.innerHTML = '';
+    for (const tick of liveTicks) {
+      const span = document.createElement('span');
+      span.className = `absolute top-0 bottom-0 flex items-center whitespace-nowrap ${tick.pct > 0 ? 'border-l pl-1.5' : 'pl-2'}`;
+      span.style.left = `${tick.pct}%`;
+      span.style.borderColor = 'var(--m3-border)';
+      span.textContent = tick.label;
+      traceRulerArea.appendChild(span);
+    }
+
+    // 2. Rebuild vertical year gridlines inside each track lane
+    document.querySelectorAll<HTMLElement>('.trace-track-lane').forEach((lane) => {
+      lane.querySelectorAll('.trace-gridline').forEach((el) => el.remove());
+      const firstSlice = lane.querySelector('.trace-slice');
+      for (const tick of liveTicks) {
+        if (tick.pct <= 0) continue;
+        const line = document.createElement('span');
+        line.setAttribute('aria-hidden', 'true');
+        line.className = 'trace-gridline pointer-events-none absolute top-0 bottom-0 border-l';
+        line.style.left = `${tick.pct}%`;
+        line.style.borderColor = 'var(--m3-border)';
+        lane.insertBefore(line, firstSlice);
+      }
+    });
+
+    // 3. Recompute exact left/width percentages for every slice (expanding ongoing slices to current month)
+    sliceButtons.forEach((btn) => {
+      const slice = btn.dataset.slice ? sliceMap.get(btn.dataset.slice) : undefined;
+      if (!slice) return;
+      const { leftPct, widthPct } = getSliceSpan(slice, liveTotalMonths);
+      btn.style.left = `${leftPct}%`;
+      btn.style.width = `${widthPct}%`;
+    });
+  }
+
   // Perfetto-style Vertical Hover Playhead across all 3 tracks
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   if (traceGridInner && traceRulerArea && tracePlayhead && tracePlayheadLabel) {
@@ -1139,9 +1187,9 @@ export function initPortfolioRuntime(): void {
           return;
         }
         const frac = Math.max(0, Math.min(0.999, xInRuler / rulerRect.width));
-        const totalMonths = Math.min(TIMELINE_TOTAL_MONTHS - 1, Math.floor(pctToMonthIndex(frac * 100)));
-        const year = TIMELINE_START_YEAR + Math.floor(totalMonths / 12);
-        const month = MONTHS[totalMonths % 12];
+        const monthIdx = Math.min(liveTotalMonths - 1, Math.floor(pctToMonthIndex(frac * 100, liveTotalMonths)));
+        const year = TIMELINE_START_YEAR + Math.floor(monthIdx / 12);
+        const month = MONTHS[monthIdx % 12];
         tracePlayhead.style.left = `${xInGrid.toFixed(1)}px`;
         tracePlayhead.style.opacity = '1';
         tracePlayheadLabel.textContent = `${month} ${year}`;

@@ -10,7 +10,9 @@ import { PROFILE } from '../data/portfolio';
     class="max-w-6xl mx-auto px-4 sm:px-6 xl:pl-20 py-7 flex flex-wrap items-center justify-between gap-4 text-xs font-mono-tech pb-20 xl:pb-7"
     style="color: var(--m3-on-surface-subtle);"
   >
-    <div>{PROFILE.footerText}</div>
+    <div>
+      &copy; <span id="footer-year">{new Date().getFullYear()}</span> {PROFILE.name} · {PROFILE.location}
+    </div>
     <button
       id="build-number-btn"
       type="button"

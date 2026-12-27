@@ -3,11 +3,15 @@ import {
   PROFILE,
   TIMELINE_SLICES,
   TIMELINE_TRACKS,
-  TIMELINE_YEAR_TICKS,
+  getSliceSpan,
+  getTimelineTotalMonths,
+  getTimelineYearTicks,
   type TimelineSlice,
 } from '../data/portfolio';
 
 const defaultSlice = TIMELINE_SLICES.find((s) => s.id === 'google-l3') ?? TIMELINE_SLICES[0];
+const buildTotalMonths = getTimelineTotalMonths(new Date());
+const yearTicks = getTimelineYearTicks(buildTotalMonths);
 
 function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
   const bgMap: Record<TimelineSlice['variant'], string> = {
@@ -19,7 +23,8 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
   const borderColor = slice.variant === 'accent' ? 'var(--m3-accent)' : 'var(--m3-border-strong)';
   const topPx = isMultiRow ? (slice.subRow === 1 ? 44 : 8) : 10;
   const heightPx = isMultiRow ? 32 : 36;
-  return `left: ${slice.leftPct}%; width: ${slice.widthPct}%; top: ${topPx}px; height: ${heightPx}px; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
+  const { leftPct, widthPct } = getSliceSpan(slice, buildTotalMonths);
+  return `left: ${leftPct}%; width: ${widthPct}%; top: ${topPx}px; height: ${heightPx}px; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
 }
 ---
 
@@ -84,7 +89,7 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
 
   <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm" style="box-shadow: var(--m3-shadow);">
     <div id="trace-scroll-container" class="overflow-x-auto">
-      <div id="trace-grid-inner" class="min-w-[720px] relative">
+      <div id="trace-grid-inner" data-build-months={buildTotalMonths} class="min-w-[720px] relative">
         <!-- Perfetto-style Vertical Hover Playhead -->
         <div
           id="trace-playhead"
@@ -107,7 +112,7 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
         >
           <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">Track</div>
           <div id="trace-ruler-area" class="col-span-9 relative h-9">
-            {TIMELINE_YEAR_TICKS.map((tick) => (
+            {yearTicks.map((tick) => (
               <span
                 class={`absolute top-0 bottom-0 flex items-center whitespace-nowrap ${tick.pct > 0 ? 'border-l pl-1.5' : 'pl-2'}`}
                 style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
@@ -134,12 +139,12 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
                 <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
                 <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
               </div>
-              <div class={`col-span-9 relative ${isMultiRow ? 'h-[84px]' : 'h-14'}`}>
+              <div class={`trace-track-lane col-span-9 relative ${isMultiRow ? 'h-[84px]' : 'h-14'}`}>
                 <!-- Faint vertical year gridlines aligned to ruler ticks -->
-                {TIMELINE_YEAR_TICKS.filter((t) => t.pct > 0).map((tick) => (
+                {yearTicks.filter((t) => t.pct > 0).map((tick) => (
                   <span
                     aria-hidden="true"
-                    class="pointer-events-none absolute top-0 bottom-0 border-l"
+                    class="trace-gridline pointer-events-none absolute top-0 bottom-0 border-l"
                     style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
                   ></span>
                 ))}

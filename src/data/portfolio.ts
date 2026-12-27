@@ -13,9 +13,8 @@ export interface TimelineSlice {
   startMonth: number;
   endYear: number;
   endMonth: number;
-  /** Derived percentages on the shared two-speed timeline axis */
-  leftPct: number;
-  widthPct: number;
+  /** If true, slice automatically expands to the visitor's current month */
+  ongoing?: boolean;
   /** Perfetto nested sub-row index within a track (0 = primary, 1 = stacked) */
   subRow?: number;
   /** For very short 1-month slices, render exact-width bar with outside label */
@@ -37,30 +36,42 @@ export interface TimelineTrack {
   subRows?: number;
 }
 
+export interface TimelineYearTick {
+  year: number;
+  label: string;
+  pct: number;
+}
+
 /**
- * Shared two-speed Perfetto timeline scale (Jan 2021 – Dec 2026 = 72 months):
- * - 2021–2023 (months 0..36) -> 0%..28%  (compact early college span)
- * - 2024–2026 (months 36..72) -> 28%..100% (2.0% per month for recent Google & project work)
+ * Shared dynamic two-speed Perfetto timeline scale (Jan 2021 – current month):
+ * - 2021–2023 (months 0..36)       -> 0%..28%  (compact early college span)
+ * - 2024–Now  (months 36..total)   -> 28%..100% (expanded recent Google & project work)
  * Year ticks, slice edges, and the hover playhead all share these exact functions.
  */
 export const TIMELINE_START_YEAR = 2021;
-export const TIMELINE_TOTAL_MONTHS = 72;
+const TIMELINE_MIN_MONTHS = 64; // At least through Apr 2026 (L3 start)
 const TIMELINE_SPLIT_MONTH = 36; // Jan 2024
 const TIMELINE_SPLIT_PCT = 28;
 
-export function monthIndexToPct(monthIndex: number): number {
-  const clamped = Math.max(0, Math.min(TIMELINE_TOTAL_MONTHS, monthIndex));
+export function getTimelineTotalMonths(refDate: Date = new Date()): number {
+  const year = refDate.getFullYear();
+  const month = refDate.getMonth() + 1; // 1..12 inclusive
+  return Math.max(TIMELINE_MIN_MONTHS, (year - TIMELINE_START_YEAR) * 12 + month);
+}
+
+export function monthIndexToPct(monthIndex: number, totalMonths: number): number {
+  const clamped = Math.max(0, Math.min(totalMonths, monthIndex));
   if (clamped <= TIMELINE_SPLIT_MONTH) {
     return (clamped / TIMELINE_SPLIT_MONTH) * TIMELINE_SPLIT_PCT;
   }
   return (
     TIMELINE_SPLIT_PCT +
-    ((clamped - TIMELINE_SPLIT_MONTH) / (TIMELINE_TOTAL_MONTHS - TIMELINE_SPLIT_MONTH)) *
+    ((clamped - TIMELINE_SPLIT_MONTH) / (totalMonths - TIMELINE_SPLIT_MONTH)) *
       (100 - TIMELINE_SPLIT_PCT)
   );
 }
 
-export function pctToMonthIndex(pct: number): number {
+export function pctToMonthIndex(pct: number, totalMonths: number): number {
   const clamped = Math.max(0, Math.min(99.999, pct));
   if (clamped <= TIMELINE_SPLIT_PCT) {
     return (clamped / TIMELINE_SPLIT_PCT) * TIMELINE_SPLIT_MONTH;
@@ -68,32 +79,41 @@ export function pctToMonthIndex(pct: number): number {
   return (
     TIMELINE_SPLIT_MONTH +
     ((clamped - TIMELINE_SPLIT_PCT) / (100 - TIMELINE_SPLIT_PCT)) *
-      (TIMELINE_TOTAL_MONTHS - TIMELINE_SPLIT_MONTH)
+      (totalMonths - TIMELINE_SPLIT_MONTH)
   );
 }
 
-function makeSliceSpan(
-  startYear: number,
-  startMonth: number,
-  endYear: number,
-  endMonth: number
+export function getSliceSpan(
+  slice: Pick<TimelineSlice, 'startYear' | 'startMonth' | 'endYear' | 'endMonth' | 'ongoing'>,
+  totalMonths: number
 ): { leftPct: number; widthPct: number } {
-  const startIdx = (startYear - TIMELINE_START_YEAR) * 12 + (startMonth - 1);
-  // End month is inclusive, so span runs through the end of endMonth
-  const endIdx = (endYear - TIMELINE_START_YEAR) * 12 + endMonth;
-  const leftPct = Number(monthIndexToPct(startIdx).toFixed(3));
-  const rightPct = Number(monthIndexToPct(endIdx).toFixed(3));
+  const startIdx = (slice.startYear - TIMELINE_START_YEAR) * 12 + (slice.startMonth - 1);
+  // End month is inclusive; ongoing slices grow automatically to totalMonths (current month)
+  const endIdx = slice.ongoing
+    ? totalMonths
+    : (slice.endYear - TIMELINE_START_YEAR) * 12 + slice.endMonth;
+  const safeEndIdx = Math.max(startIdx + 1, endIdx);
+  const leftPct = Number(monthIndexToPct(startIdx, totalMonths).toFixed(3));
+  const rightPct = Number(monthIndexToPct(safeEndIdx, totalMonths).toFixed(3));
   return { leftPct, widthPct: Number((rightPct - leftPct).toFixed(3)) };
 }
 
-export const TIMELINE_YEAR_TICKS = [
-  { label: '2021', pct: monthIndexToPct(0) },
-  { label: '2022', pct: monthIndexToPct(12) },
-  { label: '2023', pct: monthIndexToPct(24) },
-  { label: '2024', pct: monthIndexToPct(36) },
-  { label: '2025', pct: monthIndexToPct(48) },
-  { label: '2026 →', pct: monthIndexToPct(60) },
-];
+export function getTimelineYearTicks(totalMonths: number): TimelineYearTick[] {
+  const lastYear = TIMELINE_START_YEAR + Math.floor((totalMonths - 1) / 12);
+  const ticks: TimelineYearTick[] = [];
+  for (let year = TIMELINE_START_YEAR; year <= lastYear; year++) {
+    const pct = Number(monthIndexToPct((year - TIMELINE_START_YEAR) * 12, totalMonths).toFixed(3));
+    const remainingPct = 100 - pct;
+    const isLast = year === lastYear;
+    let label = String(year);
+    if (isLast) {
+      if (remainingPct >= 11) label = `${year} →`;
+      else if (remainingPct < 7) label = `’${String(year).slice(-2)}`;
+    }
+    ticks.push({ year, label, pct });
+  }
+  return ticks;
+}
 
 export interface StackCategory {
   title: string;
@@ -174,7 +194,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2024,
     endMonth: 5,
-    ...makeSliceSpan(2024, 1, 2024, 5),
     variant: 'slice2',
     trackLabel: 'Google · Academic Program',
     duration: 'Jan 2024 – May 2024 · Online',
@@ -195,7 +214,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 5,
     endYear: 2025,
     endMonth: 8,
-    ...makeSliceSpan(2025, 5, 2025, 8),
     variant: 'slice1',
     trackLabel: 'Google · Android Orchestration Frameworks',
     duration: 'May 2025 – Aug 2025 · Mountain View, CA',
@@ -217,7 +235,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 4,
     endYear: 2026,
     endMonth: 12,
-    ...makeSliceSpan(2026, 4, 2026, 12),
+    ongoing: true,
     variant: 'accent',
     trackLabel: 'Google · Platforms & Devices',
     duration: 'Apr 2026 – Present · Mountain View, CA',
@@ -239,7 +257,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2024,
     endMonth: 5,
-    ...makeSliceSpan(2024, 1, 2024, 5),
     subRow: 0,
     variant: 'slice2',
     trackLabel: 'Google Tech Exchange · 2024',
@@ -261,7 +278,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 5,
     endYear: 2024,
     endMonth: 5,
-    ...makeSliceSpan(2024, 5, 2024, 5),
     subRow: 1,
     externalLabel: true,
     variant: 'slice3',
@@ -284,7 +300,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2025,
     endMonth: 12,
-    ...makeSliceSpan(2025, 1, 2025, 12),
     subRow: 0,
     variant: 'slice1',
     trackLabel: 'Department of Defense · DEVCOM',
@@ -307,7 +322,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2022,
     endMonth: 5,
-    ...makeSliceSpan(2021, 1, 2022, 5),
     variant: 'slice3',
     trackLabel: 'Education & Community Leadership',
     duration: '2021 – May 2022 · El Paso, TX',
@@ -328,7 +342,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 8,
     endYear: 2025,
     endMonth: 12,
-    ...makeSliceSpan(2022, 8, 2025, 12),
     variant: 'slice2',
     trackLabel: 'University of Texas at El Paso',
     duration: 'Aug 2022 – Dec 2025 · El Paso, TX',
