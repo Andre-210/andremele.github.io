@@ -10,6 +10,8 @@ interface AmbientNode {
   y: number;
   vx: number;
   vy: number;
+  baseVx: number;
+  baseVy: number;
 }
 
 interface LiveProcessNode {
@@ -17,6 +19,23 @@ interface LiveProcessNode {
   info: string;
   x: number;
   y: number;
+}
+
+interface RgbColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+function parseHexRgb(hex: string): RgbColor {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length === 6) {
+    const num = parseInt(clean, 16);
+    if (!Number.isNaN(num)) {
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+  }
+  return { r: 61, g: 220, b: 132 };
 }
 
 export function initPortfolioRuntime(): void {
@@ -59,11 +78,28 @@ export function initPortfolioRuntime(): void {
   let lastTs = performance.now();
   let uiCounter = 0;
 
-  const AMBIENT_COUNT = 34;
+  const AMBIENT_COUNT = 42;
   const AMBIENT_DIST_SQ = 155 * 155;
+  const POINTER_RADIUS = 195;
+  const POINTER_RADIUS_SQ = POINTER_RADIUS * POINTER_RADIUS;
+  const GLOW_RADIUS = 340;
   const ambientNodes: AmbientNode[] = [];
   let ambientW = 0;
   let ambientH = 0;
+
+  // Smooth pointer-reactive state (supports mouse & touch)
+  let pointerX = -9999;
+  let pointerY = -9999;
+  let glowX = -9999;
+  let glowY = -9999;
+  let pointerActive = false;
+  let glowAlpha = 0;
+
+  // Cached theme colors (refreshed on theme/seed change instead of every frame)
+  let cachedAccentRgb: RgbColor = { r: 61, g: 220, b: 132 };
+  let cachedNodeColor = 'rgba(237, 241, 244, 0.26)';
+  let cachedEdgeColor = 'rgba(237, 241, 244, 0.10)';
+  let cachedIsDark = true;
 
   let procNodes: LiveProcessNode[] = [];
   let selectedProcIdx = 2;
@@ -71,6 +107,13 @@ export function initPortfolioRuntime(): void {
 
   function getToken(name: string): string {
     return getComputedStyle(root!).getPropertyValue(name).trim();
+  }
+
+  function refreshCachedColors(): void {
+    cachedIsDark = root!.getAttribute('data-theme') !== 'light';
+    cachedAccentRgb = parseHexRgb(getToken('--m3-accent') || '#3ddc84');
+    cachedNodeColor = getToken('--m3-graph-node') || 'rgba(237, 241, 244, 0.26)';
+    cachedEdgeColor = getToken('--m3-graph-edge') || 'rgba(237, 241, 244, 0.10)';
   }
 
   function showToast(msg: string, durationMs = 2200): void {
@@ -83,7 +126,34 @@ export function initPortfolioRuntime(): void {
     }, durationMs);
   }
 
-  // --- AMBIENT CANVAS NODE GRAPH ---
+  // Passive pointer listeners for mouse & touch reactivity
+  function updatePointer(e: PointerEvent): void {
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    if (!pointerActive) {
+      glowX = pointerX;
+      glowY = pointerY;
+    }
+    pointerActive = true;
+  }
+
+  window.addEventListener('pointermove', updatePointer, { passive: true });
+  window.addEventListener('pointerdown', updatePointer, { passive: true });
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.pointerType === 'touch') pointerActive = false;
+    },
+    { passive: true }
+  );
+  document.addEventListener('mouseleave', () => {
+    pointerActive = false;
+  });
+  window.addEventListener('blur', () => {
+    pointerActive = false;
+  });
+
+  // --- AMBIENT CANVAS NODE GRAPH + POINTER GLOW ---
   function initAmbientGraph(): void {
     if (!ambientCanvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -96,11 +166,15 @@ export function initPortfolioRuntime(): void {
 
     if (ambientNodes.length === 0) {
       for (let i = 0; i < AMBIENT_COUNT; i++) {
+        const vx = (Math.random() - 0.5) * 0.36;
+        const vy = (Math.random() - 0.5) * 0.36;
         ambientNodes.push({
           x: Math.random() * ambientW,
           y: Math.random() * ambientH,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
+          vx,
+          vy,
+          baseVx: vx,
+          baseVy: vy,
         });
       }
     }
@@ -113,12 +187,51 @@ export function initPortfolioRuntime(): void {
     ctx.clearRect(0, 0, ambientW, ambientH);
     if (!ambientGraphEnabled) return;
 
-    const nodeColor = getToken('--m3-graph-node') || 'rgba(255,255,255,0.22)';
-    const edgeColor = getToken('--m3-graph-edge') || 'rgba(255,255,255,0.08)';
     const speed = motionScale;
+    const { r, g, b } = cachedAccentRgb;
 
+    // Smoothly track pointer & fade glow in/out
+    const targetAlpha = pointerActive ? 1 : 0;
+    glowAlpha += (targetAlpha - glowAlpha) * (pointerActive ? 0.12 : 0.06);
+    if (pointerActive) {
+      glowX += (pointerX - glowX) * 0.14;
+      glowY += (pointerY - glowY) * 0.14;
+    }
+
+    // 1. Subtle Material You radial cursor glow (single GPU-friendly gradient fill)
+    if (glowAlpha > 0.015) {
+      const peakAlpha = (cachedIsDark ? 0.12 : 0.09) * glowAlpha;
+      const grad = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, GLOW_RADIUS);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${peakAlpha.toFixed(4)})`);
+      grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${(peakAlpha * 0.35).toFixed(4)})`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(glowX - GLOW_RADIUS, glowY - GLOW_RADIUS, GLOW_RADIUS * 2, GLOW_RADIUS * 2);
+    }
+
+    // 2. Update node positions with soft magnetic pointer interaction
+    const interact = glowAlpha > 0.05 && speed > 0;
     for (let i = 0; i < ambientNodes.length; i++) {
       const n = ambientNodes[i];
+
+      if (interact) {
+        const dx = glowX - n.x;
+        const dy = glowY - n.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < POINTER_RADIUS_SQ && distSq > 1) {
+          const dist = Math.sqrt(distSq);
+          const falloff = 1 - dist / POINTER_RADIUS;
+          // Softly gather toward an ~82px halo around cursor; gently part if very close
+          const force = dist > 82 ? 0.032 * falloff : -0.055 * falloff;
+          n.vx += (dx / dist) * force * glowAlpha;
+          n.vy += (dy / dist) * force * glowAlpha;
+        }
+      }
+
+      // Smoothly damp velocity back toward gentle base drift
+      n.vx += (n.baseVx - n.vx) * 0.04;
+      n.vy += (n.baseVy - n.vy) * 0.04;
+
       n.x += n.vx * speed;
       n.y += n.vy * speed;
       if (n.x < 0) n.x = ambientW;
@@ -127,28 +240,51 @@ export function initPortfolioRuntime(): void {
       else if (n.y > ambientH) n.y = 0;
     }
 
-    ctx.strokeStyle = edgeColor;
+    // 3. Base node-to-node graph edges
+    ctx.strokeStyle = cachedEdgeColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 0; i < ambientNodes.length; i++) {
       const a = ambientNodes[i];
       for (let j = i + 1; j < ambientNodes.length; j++) {
-        const b = ambientNodes[j];
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
+        const bNode = ambientNodes[j];
+        const dx = a.x - bNode.x;
+        const dy = a.y - bNode.y;
         if (dx * dx + dy * dy < AMBIENT_DIST_SQ) {
           ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
+          ctx.lineTo(bNode.x, bNode.y);
         }
       }
     }
     ctx.stroke();
 
-    ctx.fillStyle = nodeColor;
+    // 4. Accent-tinted pointer proximity links & brightened nodes near cursor
+    const maxLinkAlpha = (cachedIsDark ? 0.34 : 0.28) * glowAlpha;
     for (let i = 0; i < ambientNodes.length; i++) {
       const n = ambientNodes[i];
+      let nearFactor = 0;
+
+      if (glowAlpha > 0.02) {
+        const dx = glowX - n.x;
+        const dy = glowY - n.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < POINTER_RADIUS_SQ) {
+          nearFactor = 1 - Math.sqrt(distSq) / POINTER_RADIUS;
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(nearFactor * maxLinkAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y);
+          ctx.lineTo(glowX, glowY);
+          ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle =
+        nearFactor > 0.05
+          ? `rgba(${r}, ${g}, ${b}, ${(0.35 + nearFactor * 0.55 * glowAlpha).toFixed(3)})`
+          : cachedNodeColor;
       ctx.beginPath();
-      ctx.arc(n.x, n.y, 2, 0, Math.PI * 2);
+      ctx.arc(n.x, n.y, nearFactor > 0.05 ? 2 + nearFactor * 1.4 : 2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -374,6 +510,7 @@ export function initPortfolioRuntime(): void {
         localStorage.setItem('am_theme', theme);
       } catch (_) {}
     }
+    refreshCachedColors();
     drawAllCanvases();
   }
 
@@ -389,6 +526,7 @@ export function initPortfolioRuntime(): void {
         localStorage.setItem('am_seed', seed);
       } catch (_) {}
     }
+    refreshCachedColors();
     drawAllCanvases();
   }
 
