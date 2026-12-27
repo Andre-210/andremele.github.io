@@ -1,4 +1,5 @@
 import {
+  OOM_LANES,
   PROCESS_GRAPH_EDGES,
   PROCESS_GRAPH_NODES,
   TIMELINE_SLICES,
@@ -17,6 +18,15 @@ interface AmbientNode {
 interface LiveProcessNode {
   label: string;
   info: string;
+  lane: number;
+  rx: number;
+  ry: number;
+}
+
+interface DrawnProcessNode {
+  n: LiveProcessNode;
+  boxW: number;
+  boxH: number;
   x: number;
   y: number;
 }
@@ -35,7 +45,7 @@ function parseHexRgb(hex: string): RgbColor {
       return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
     }
   }
-  return { r: 61, g: 220, b: 132 };
+  return { r: 20, g: 108, b: 67 };
 }
 
 export function initPortfolioRuntime(): void {
@@ -49,6 +59,8 @@ export function initPortfolioRuntime(): void {
   const procStatus = document.getElementById('proc-graph-status');
   const drawer = document.getElementById('dev-drawer');
   const backdrop = document.getElementById('dev-backdrop');
+  const openDevBtn = document.getElementById('open-dev-options');
+  const buildNumBtn = document.getElementById('build-number-btn');
   const lbSwitch = document.getElementById('toggle-layout-bounds');
   const hwuiSwitch = document.getElementById('toggle-hwui-overlay');
   const ambientSwitch = document.getElementById('toggle-ambient-graph');
@@ -78,11 +90,15 @@ export function initPortfolioRuntime(): void {
   let lastTs = performance.now();
   let uiCounter = 0;
 
-  const AMBIENT_COUNT = 42;
+  // 7-Tap Android Developer Options Easter Egg state
+  let buildTaps = 0;
+  let devUnlocked = false;
+
+  const AMBIENT_COUNT = 40;
   const AMBIENT_DIST_SQ = 155 * 155;
   const POINTER_RADIUS = 195;
   const POINTER_RADIUS_SQ = POINTER_RADIUS * POINTER_RADIUS;
-  const GLOW_RADIUS = 340;
+  const GLOW_RADIUS = 330;
   const ambientNodes: AmbientNode[] = [];
   let ambientW = 0;
   let ambientH = 0;
@@ -95,13 +111,14 @@ export function initPortfolioRuntime(): void {
   let pointerActive = false;
   let glowAlpha = 0;
 
-  // Cached theme colors (refreshed on theme/seed change instead of every frame)
-  let cachedAccentRgb: RgbColor = { r: 61, g: 220, b: 132 };
-  let cachedNodeColor = 'rgba(237, 241, 244, 0.26)';
-  let cachedEdgeColor = 'rgba(237, 241, 244, 0.10)';
-  let cachedIsDark = true;
+  // Cached theme colors (refreshed only on theme/seed changes)
+  let cachedAccentRgb: RgbColor = { r: 20, g: 108, b: 67 };
+  let cachedNodeColor = 'rgba(34, 29, 22, 0.19)';
+  let cachedEdgeColor = 'rgba(34, 29, 22, 0.085)';
+  let cachedIsDark = false;
 
   let procNodes: LiveProcessNode[] = [];
+  let procLayout: DrawnProcessNode[] = [];
   let selectedProcIdx = 2;
   let dragProcIdx = -1;
 
@@ -110,10 +127,10 @@ export function initPortfolioRuntime(): void {
   }
 
   function refreshCachedColors(): void {
-    cachedIsDark = root!.getAttribute('data-theme') !== 'light';
-    cachedAccentRgb = parseHexRgb(getToken('--m3-accent') || '#3ddc84');
-    cachedNodeColor = getToken('--m3-graph-node') || 'rgba(237, 241, 244, 0.26)';
-    cachedEdgeColor = getToken('--m3-graph-edge') || 'rgba(237, 241, 244, 0.10)';
+    cachedIsDark = root!.getAttribute('data-theme') === 'dark';
+    cachedAccentRgb = parseHexRgb(getToken('--m3-accent') || '#146c43');
+    cachedNodeColor = getToken('--m3-graph-node') || 'rgba(34, 29, 22, 0.19)';
+    cachedEdgeColor = getToken('--m3-graph-edge') || 'rgba(34, 29, 22, 0.085)';
   }
 
   function showToast(msg: string, durationMs = 2200): void {
@@ -166,8 +183,8 @@ export function initPortfolioRuntime(): void {
 
     if (ambientNodes.length === 0) {
       for (let i = 0; i < AMBIENT_COUNT; i++) {
-        const vx = (Math.random() - 0.5) * 0.36;
-        const vy = (Math.random() - 0.5) * 0.36;
+        const vx = (Math.random() - 0.5) * 0.34;
+        const vy = (Math.random() - 0.5) * 0.34;
         ambientNodes.push({
           x: Math.random() * ambientW,
           y: Math.random() * ambientH,
@@ -190,7 +207,6 @@ export function initPortfolioRuntime(): void {
     const speed = motionScale;
     const { r, g, b } = cachedAccentRgb;
 
-    // Smoothly track pointer & fade glow in/out
     const targetAlpha = pointerActive ? 1 : 0;
     glowAlpha += (targetAlpha - glowAlpha) * (pointerActive ? 0.12 : 0.06);
     if (pointerActive) {
@@ -198,9 +214,9 @@ export function initPortfolioRuntime(): void {
       glowY += (pointerY - glowY) * 0.14;
     }
 
-    // 1. Subtle Material You radial cursor glow (single GPU-friendly gradient fill)
+    // 1. Subtle Material You radial cursor glow
     if (glowAlpha > 0.015) {
-      const peakAlpha = (cachedIsDark ? 0.12 : 0.09) * glowAlpha;
+      const peakAlpha = (cachedIsDark ? 0.12 : 0.085) * glowAlpha;
       const grad = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, GLOW_RADIUS);
       grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${peakAlpha.toFixed(4)})`);
       grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${(peakAlpha * 0.35).toFixed(4)})`);
@@ -209,7 +225,7 @@ export function initPortfolioRuntime(): void {
       ctx.fillRect(glowX - GLOW_RADIUS, glowY - GLOW_RADIUS, GLOW_RADIUS * 2, GLOW_RADIUS * 2);
     }
 
-    // 2. Update node positions with soft magnetic pointer interaction
+    // 2. Soft magnetic pointer node physics
     const interact = glowAlpha > 0.05 && speed > 0;
     for (let i = 0; i < ambientNodes.length; i++) {
       const n = ambientNodes[i];
@@ -221,14 +237,12 @@ export function initPortfolioRuntime(): void {
         if (distSq < POINTER_RADIUS_SQ && distSq > 1) {
           const dist = Math.sqrt(distSq);
           const falloff = 1 - dist / POINTER_RADIUS;
-          // Softly gather toward an ~82px halo around cursor; gently part if very close
-          const force = dist > 82 ? 0.032 * falloff : -0.055 * falloff;
+          const force = dist > 82 ? 0.03 * falloff : -0.05 * falloff;
           n.vx += (dx / dist) * force * glowAlpha;
           n.vy += (dy / dist) * force * glowAlpha;
         }
       }
 
-      // Smoothly damp velocity back toward gentle base drift
       n.vx += (n.baseVx - n.vx) * 0.04;
       n.vy += (n.baseVy - n.vy) * 0.04;
 
@@ -240,7 +254,7 @@ export function initPortfolioRuntime(): void {
       else if (n.y > ambientH) n.y = 0;
     }
 
-    // 3. Base node-to-node graph edges
+    // 3. Base edges
     ctx.strokeStyle = cachedEdgeColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -258,8 +272,8 @@ export function initPortfolioRuntime(): void {
     }
     ctx.stroke();
 
-    // 4. Accent-tinted pointer proximity links & brightened nodes near cursor
-    const maxLinkAlpha = (cachedIsDark ? 0.34 : 0.28) * glowAlpha;
+    // 4. Accent proximity links & brightened nodes near cursor
+    const maxLinkAlpha = (cachedIsDark ? 0.34 : 0.25) * glowAlpha;
     for (let i = 0; i < ambientNodes.length; i++) {
       const n = ambientNodes[i];
       let nearFactor = 0;
@@ -281,24 +295,17 @@ export function initPortfolioRuntime(): void {
 
       ctx.fillStyle =
         nearFactor > 0.05
-          ? `rgba(${r}, ${g}, ${b}, ${(0.35 + nearFactor * 0.55 * glowAlpha).toFixed(3)})`
+          ? `rgba(${r}, ${g}, ${b}, ${(0.35 + nearFactor * 0.5 * glowAlpha).toFixed(3)})`
           : cachedNodeColor;
       ctx.beginPath();
-      ctx.arc(n.x, n.y, nearFactor > 0.05 ? 2 + nearFactor * 1.4 : 2, 0, Math.PI * 2);
+      ctx.arc(n.x, n.y, nearFactor > 0.05 ? 2 + nearFactor * 1.3 : 2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // --- INTERACTIVE ANDROID PROCESS GRAPH ---
+  // --- INTERACTIVE OOM-GROUPED ANDROID PROCESS GRAPH (HiDPI + ResizeObserver + Directed Binder IPCs) ---
   function resetProcessGraph(): void {
-    const w = (procCanvas && procCanvas.clientWidth) || 440;
-    const h = (procCanvas && procCanvas.height) || 164;
-    procNodes = PROCESS_GRAPH_NODES.map((n) => ({
-      label: n.label,
-      info: n.info,
-      x: w * n.xRatio,
-      y: h * n.yRatio,
-    }));
+    procNodes = PROCESS_GRAPH_NODES.map((n) => ({ ...n }));
     selectedProcIdx = 2;
     if (procStatus && procNodes[selectedProcIdx]) {
       procStatus.textContent = procNodes[selectedProcIdx].info;
@@ -331,63 +338,150 @@ export function initPortfolioRuntime(): void {
     }
   }
 
+  function drawArrowHead(
+    ctx: CanvasRenderingContext2D,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    size: number
+  ): void {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawProcessGraph(): void {
     if (!procCanvas || procCanvas.offsetParent === null) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = procCanvas.clientWidth || 440;
-    const cssH = procCanvas.height;
-    if (procCanvas.width !== Math.round(cssW * dpr)) {
-      procCanvas.width = Math.round(cssW * dpr);
+    const cssH = procCanvas.clientHeight || 216;
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (procCanvas.width !== targetW || procCanvas.height !== targetH) {
+      procCanvas.width = targetW;
+      procCanvas.height = targetH;
     }
     const ctx = procCanvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const accent = getToken('--m3-accent') || '#3ddc84';
-    const accentOn = getToken('--m3-accent-on') || '#042111';
-    const fg = getToken('--m3-on-surface') || '#edf1f4';
-    const surface = getToken('--m3-surface-high') || '#1b2024';
-    const border = getToken('--m3-border-strong') || 'rgba(255,255,255,0.22)';
+    const accent = getToken('--m3-accent') || '#146c43';
+    const accentOn = getToken('--m3-accent-on') || '#ffffff';
+    const fg = getToken('--m3-on-surface') || '#1c1a17';
+    const subtle = getToken('--m3-on-surface-subtle') || '#787266';
+    const surface = getToken('--m3-surface-solid') || '#fdfbf7';
+    const surfaceHigh = getToken('--m3-surface-high') || '#eeeae0';
+    const border = getToken('--m3-border-strong') || 'rgba(34,29,22,0.22)';
+    const borderSoft = getToken('--m3-border') || 'rgba(34,29,22,0.10)';
 
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const headerH = 38;
+    const laneW = cssW / OOM_LANES.length;
+    const compact = cssW < 380;
+
+    // 1. OOM Score Swimlanes
+    for (let l = 0; l < OOM_LANES.length; l++) {
+      const lx = l * laneW;
+      if (l === 1) {
+        ctx.fillStyle = surfaceHigh;
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(lx, 0, laneW, cssH);
+        ctx.globalAlpha = 1;
+      }
+      if (l > 0) {
+        ctx.strokeStyle = borderSoft;
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx, 4);
+        ctx.lineTo(lx, cssH - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillStyle = fg;
+      ctx.fillText(OOM_LANES[l].title, lx + laneW / 2, 13);
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = subtle;
+      ctx.fillText(OOM_LANES[l].range, lx + laneW / 2, 28);
+    }
+
+    ctx.strokeStyle = borderSoft;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(6, headerH);
+    ctx.lineTo(cssW - 6, headerH);
+    ctx.stroke();
+
+    // 2. Process Node Positions clamped inside their OOM score lane
+    ctx.font = compact
+      ? '11px ui-monospace, SFMono-Regular, Menlo, monospace'
+      : '12px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const layout = procNodes.map((n) => {
-      const boxW = Math.max(82, ctx.measureText(n.label).width + 20);
+    const boxH = compact ? 24 : 26;
+    const padX = compact ? 12 : 16;
+    procLayout = procNodes.map((n) => {
+      const lane = OOM_LANES[n.lane] ?? OOM_LANES[0];
+      const boxW = Math.min(laneW - 10, Math.max(compact ? 68 : 78, ctx.measureText(n.label).width + padX));
       const halfW = boxW / 2;
-      const x = Math.max(halfW + 6, Math.min(cssW - halfW - 6, n.x));
-      const y = Math.max(18, Math.min(cssH - 18, n.y));
-      return { n, boxW, x, y };
+      const halfH = boxH / 2;
+      const minX = lane.minRx * cssW + halfW + 4;
+      const maxX = lane.maxRx * cssW - halfW - 4;
+      const x =
+        minX <= maxX
+          ? Math.max(minX, Math.min(maxX, n.rx * cssW))
+          : ((lane.minRx + lane.maxRx) / 2) * cssW;
+      const y = Math.max(headerH + halfH + 8, Math.min(cssH - halfH - 8, n.ry * cssH));
+      return { n, boxW, boxH, x, y };
     });
 
+    // 3. Directed Binder IPC Arrows
     for (const [u, v] of PROCESS_GRAPH_EDGES) {
-      const a = layout[u];
-      const b = layout[v];
+      const a = procLayout[u];
+      const b = procLayout[v];
       if (!a || !b) continue;
       const highlighted = u === selectedProcIdx || v === selectedProcIdx;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      const trimX = Math.abs(ux) > 0.001 ? (b.boxW / 2 + 4) / Math.abs(ux) : 9999;
+      const trimY = Math.abs(uy) > 0.001 ? (b.boxH / 2 + 4) / Math.abs(uy) : 9999;
+      const trim = Math.min(trimX, trimY, dist * 0.45);
+      const tx = b.x - ux * trim;
+      const ty = b.y - uy * trim;
+
       ctx.strokeStyle = highlighted ? accent : border;
-      ctx.globalAlpha = highlighted ? 0.85 : 0.55;
+      ctx.fillStyle = highlighted ? accent : border;
+      ctx.globalAlpha = highlighted ? 0.9 : 0.55;
       ctx.lineWidth = highlighted ? 1.8 : 1.1;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(tx, ty);
       ctx.stroke();
+      drawArrowHead(ctx, a.x, a.y, tx, ty, highlighted ? 6.5 : 5);
     }
     ctx.globalAlpha = 1;
 
-    for (let i = 0; i < layout.length; i++) {
-      const { n, boxW, x, y } = layout[i];
+    // 4. Process Nodes
+    for (let i = 0; i < procLayout.length; i++) {
+      const { n, boxW, boxH: h, x, y } = procLayout[i];
       const isSel = i === selectedProcIdx;
-      const boxH = 26;
-      const rx = x - boxW / 2;
-      const ry = y - boxH / 2;
-
       ctx.fillStyle = isSel ? accent : surface;
       ctx.strokeStyle = isSel ? accent : border;
       ctx.lineWidth = 1.2;
-      drawRoundedRect(ctx, rx, ry, boxW, boxH, 7);
+      drawRoundedRect(ctx, x - boxW / 2, y - h / 2, boxW, h, 7);
       ctx.fill();
       ctx.stroke();
 
@@ -396,20 +490,21 @@ export function initPortfolioRuntime(): void {
     }
   }
 
-  function getCanvasPoint(canvas: HTMLCanvasElement, e: PointerEvent): { x: number; y: number } {
-    const rect = canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  }
-
   if (procCanvas) {
+    if ('ResizeObserver' in window) {
+      const procResizeObs = new ResizeObserver(() => drawProcessGraph());
+      procResizeObs.observe(procCanvas);
+    }
+
     procCanvas.addEventListener('pointerdown', (e) => {
-      const pt = getCanvasPoint(procCanvas, e);
-      for (let i = procNodes.length - 1; i >= 0; i--) {
-        const n = procNodes[i];
-        if (Math.abs(pt.x - n.x) < 52 && Math.abs(pt.y - n.y) < 18) {
+      const rect = procCanvas.getBoundingClientRect();
+      const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      for (let i = procLayout.length - 1; i >= 0; i--) {
+        const item = procLayout[i];
+        if (Math.abs(pt.x - item.x) <= item.boxW / 2 + 4 && Math.abs(pt.y - item.y) <= item.boxH / 2 + 4) {
           dragProcIdx = i;
           selectedProcIdx = i;
-          if (procStatus) procStatus.textContent = n.info;
+          if (procStatus) procStatus.textContent = item.n.info;
           procCanvas.setPointerCapture(e.pointerId);
           drawProcessGraph();
           break;
@@ -419,11 +514,13 @@ export function initPortfolioRuntime(): void {
 
     procCanvas.addEventListener('pointermove', (e) => {
       if (dragProcIdx < 0) return;
-      const pt = getCanvasPoint(procCanvas, e);
+      const rect = procCanvas.getBoundingClientRect();
       const cssW = procCanvas.clientWidth || 440;
-      const cssH = procCanvas.height;
-      procNodes[dragProcIdx].x = Math.max(46, Math.min(cssW - 46, pt.x));
-      procNodes[dragProcIdx].y = Math.max(18, Math.min(cssH - 18, pt.y));
+      const cssH = procCanvas.clientHeight || 216;
+      const node = procNodes[dragProcIdx];
+      const lane = OOM_LANES[node.lane] ?? OOM_LANES[0];
+      node.rx = Math.max(lane.minRx + 0.04, Math.min(lane.maxRx - 0.04, (e.clientX - rect.left) / cssW));
+      node.ry = Math.max(0.24, Math.min(0.90, (e.clientY - rect.top) / cssH));
       drawProcessGraph();
     });
 
@@ -436,14 +533,17 @@ export function initPortfolioRuntime(): void {
 
   document.getElementById('proc-graph-reset')?.addEventListener('click', resetProcessGraph);
 
-  // --- HWUI FRAME PROFILER CANVASES ---
+  // --- HWUI FRAME PROFILER CANVASES (HiDPI Retina-safe) ---
   function drawHwuiCanvas(canvas: HTMLCanvasElement | null): void {
     if (!canvas || canvas.offsetParent === null) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = canvas.clientWidth || 280;
-    const cssH = canvas.height;
-    if (canvas.width !== Math.round(cssW * dpr)) {
-      canvas.width = Math.round(cssW * dpr);
+    const cssH = canvas.clientHeight || 108;
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -451,14 +551,14 @@ export function initPortfolioRuntime(): void {
     ctx.clearRect(0, 0, cssW, cssH);
 
     const maxMs = 44;
-    const okColor = getToken('--m3-ok') || '#3ddc84';
-    const warnColor = getToken('--m3-warn') || '#fbbc04';
-    const badColor = getToken('--m3-bad') || '#f28b82';
-    const lineColor = getToken('--m3-border-strong') || 'rgba(255,255,255,0.25)';
+    const okColor = getToken('--m3-ok') || '#157347';
+    const warnColor = getToken('--m3-warn') || '#b45309';
+    const badColor = getToken('--m3-bad') || '#c5221f';
+    const lineColor = getToken('--m3-border-strong') || 'rgba(34,29,22,0.22)';
 
     const budgetY = cssH - (16.6 / maxMs) * (cssH - 8) - 2;
     ctx.strokeStyle = okColor;
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.6;
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -468,7 +568,7 @@ export function initPortfolioRuntime(): void {
 
     const budget120Y = cssH - (8.3 / maxMs) * (cssH - 8) - 2;
     ctx.strokeStyle = lineColor;
-    ctx.globalAlpha = 0.45;
+    ctx.globalAlpha = 0.5;
     ctx.beginPath();
     ctx.moveTo(0, budget120Y);
     ctx.lineTo(cssW, budget120Y);
@@ -482,11 +582,8 @@ export function initPortfolioRuntime(): void {
       const ms = frameDeltas[i];
       const clamped = Math.min(ms, maxMs);
       const h = Math.max(3, (clamped / maxMs) * (cssH - 8));
-      const x = i * (barW + gap);
-      const y = cssH - h - 2;
-
       ctx.fillStyle = ms > 24 ? badColor : ms > 18.5 ? warnColor : okColor;
-      ctx.fillRect(x, y, barW, h);
+      ctx.fillRect(i * (barW + gap), cssH - h - 2, barW, h);
     }
   }
 
@@ -504,7 +601,7 @@ export function initPortfolioRuntime(): void {
     document.getElementById('theme-icon-moon')?.classList.toggle('hidden', isDark);
     document.getElementById('toggle-dark-mode')?.setAttribute('aria-checked', String(isDark));
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0e1113' : '#f6f8f9');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#111110' : '#f6f3ec');
     if (persist) {
       try {
         localStorage.setItem('am_theme', theme);
@@ -530,16 +627,36 @@ export function initPortfolioRuntime(): void {
     drawAllCanvases();
   }
 
+  function unlockDevOptions(openDrawerNow: boolean): void {
+    devUnlocked = true;
+    openDevBtn?.classList.remove('hidden');
+    openDevBtn?.classList.add('inline-flex');
+    if (buildNumBtn) {
+      buildNumBtn.textContent = 'Build AM26.12 · Developer';
+      buildNumBtn.style.color = 'var(--m3-accent-text)';
+    }
+    try {
+      sessionStorage.setItem('am_dev_unlocked', '1');
+    } catch (_) {}
+    if (openDrawerNow) setDrawerOpen(true);
+  }
+
   initAmbientGraph();
   resetProcessGraph();
   if (ambientSwitch) {
     ambientSwitch.setAttribute('aria-checked', String(ambientGraphEnabled));
   }
 
-  const currentTheme = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const currentTheme = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   const currentSeed = root.getAttribute('data-seed') || 'android';
   applyTheme(currentTheme, false);
   applySeed(currentSeed, false);
+
+  try {
+    if (sessionStorage.getItem('am_dev_unlocked') === '1') {
+      unlockDevOptions(false);
+    }
+  } catch (_) {}
 
   document.getElementById('nav-theme-btn')?.addEventListener('click', () => {
     applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
@@ -592,21 +709,38 @@ export function initPortfolioRuntime(): void {
     });
   });
 
-  // Developer Options Drawer
+  // Developer Options Drawer + 7-Tap Easter Egg
   function setDrawerOpen(open: boolean): void {
     drawer?.classList.toggle('translate-x-full', !open);
     backdrop?.classList.toggle('opacity-0', !open);
     backdrop?.classList.toggle('pointer-events-none', !open);
   }
 
-  document.getElementById('open-dev-options')?.addEventListener('click', () => setDrawerOpen(true));
+  buildNumBtn?.addEventListener('click', () => {
+    if (devUnlocked) {
+      showToast('No need, you are already a developer.', 2000);
+      setDrawerOpen(true);
+      return;
+    }
+    buildTaps++;
+    const remaining = 7 - buildTaps;
+    if (remaining > 0) {
+      const word = remaining === 1 ? 'step' : 'steps';
+      showToast(`You are now ${remaining} ${word} away from being a developer.`, 1800);
+    } else {
+      showToast('You are now a developer!', 2800);
+      unlockDevOptions(true);
+    }
+  });
+
+  openDevBtn?.addEventListener('click', () => setDrawerOpen(true));
   document.getElementById('close-dev-options')?.addEventListener('click', () => setDrawerOpen(false));
   backdrop?.addEventListener('click', () => setDrawerOpen(false));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') setDrawerOpen(false);
   });
 
-  // Toggles
+  // Developer Options Toggles
   lbSwitch?.addEventListener('click', () => {
     const next = lbSwitch.getAttribute('aria-checked') !== 'true';
     lbSwitch.setAttribute('aria-checked', String(next));
@@ -642,7 +776,7 @@ export function initPortfolioRuntime(): void {
       const start = performance.now();
       requestAnimationFrame(() => {
         const delta = (performance.now() - start).toFixed(1);
-        showToast(`Input → Paint: ${delta} ms`, 1600);
+        showToast(`Input → Paint: ${delta} ms`, 1400);
       });
     },
     { passive: true }
@@ -749,7 +883,6 @@ export function initPortfolioRuntime(): void {
     'resize',
     () => {
       initAmbientGraph();
-      resetProcessGraph();
       drawAllCanvases();
     },
     { passive: true }

@@ -18,28 +18,27 @@ function sliceStyle(slice: TimelineSlice): string {
 <section id="timeline" aria-labelledby="timeline-heading" class="space-y-5 lb-pad scroll-mt-24">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="space-y-1">
-      <p class="font-mono-tech text-xs uppercase tracking-widest" style="color: var(--m3-accent-text);">01 · Execution Trace</p>
       <h2 id="timeline-heading" class="text-2xl sm:text-3xl font-semibold tracking-tight" style="color: var(--m3-on-surface);">
-        Career &amp; Engineering Timeline
+        Experience &amp; Timeline
       </h2>
       <p class="text-sm" style="color: var(--m3-on-surface-muted);">
-        Modeled after Perfetto’s trace viewer — select any slice to inspect scope, stack, and impact.
+        Inspired by Perfetto’s trace viewer — select any slice to inspect scope, stack, and impact.
       </p>
     </div>
 
-    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Filter trace tracks">
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Filter timeline tracks">
       <button
         data-track-filter="all"
         type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech cursor-pointer"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
         style="background-color: var(--m3-accent); color: var(--m3-accent-on);"
       >
-        All Tracks (3)
+        All
       </button>
       <button
         data-track-filter="google"
         type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
         style="color: var(--m3-on-surface-muted);"
       >
         Google
@@ -47,15 +46,15 @@ function sliceStyle(slice: TimelineSlice): string {
       <button
         data-track-filter="projects"
         type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
         style="color: var(--m3-on-surface-muted);"
       >
-        Systems Projects
+        Projects
       </button>
       <button
         data-track-filter="education"
         type="button"
-        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-mono-tech m3-surface cursor-pointer"
+        class="track-filter-btn px-3 py-1.5 rounded-full text-xs font-medium m3-surface cursor-pointer"
         style="color: var(--m3-on-surface-muted);"
       >
         Education
@@ -63,7 +62,7 @@ function sliceStyle(slice: TimelineSlice): string {
     </div>
   </div>
 
-  <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm">
+  <div class="m3-surface rounded-2xl overflow-hidden lb-box backdrop-blur-sm" style="box-shadow: var(--m3-shadow);">
     <div class="overflow-x-auto">
       <div class="min-w-[680px]">
         <!-- Time Axis Header -->
@@ -71,7 +70,7 @@ function sliceStyle(slice: TimelineSlice): string {
           class="grid grid-cols-12 border-b text-xs font-mono-tech"
           style="background-color: var(--m3-surface-high); border-color: var(--m3-border); color: var(--m3-on-surface-subtle);"
         >
-          <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">TRACK / THREAD</div>
+          <div class="col-span-3 px-4 py-2.5 border-r font-medium" style="border-color: var(--m3-border);">Track</div>
           <div class="col-span-9 relative py-2.5 px-3">
             <div class="grid grid-cols-6 text-left">
               <span>2021</span>
@@ -96,7 +95,7 @@ function sliceStyle(slice: TimelineSlice): string {
               style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
             >
               <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
-              <span class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">{track.tid}</span>
+              <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
             </div>
             <div class="col-span-9 relative h-14 px-3 flex items-center">
               {TIMELINE_SLICES.filter((s) => s.trackId === track.id).map((slice) => (
@@ -104,7 +103,7 @@ function sliceStyle(slice: TimelineSlice): string {
                   type="button"
                   data-slice={slice.id}
                   aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
-                  class={`trace-slice absolute h-9 rounded-md px-2.5 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
+                  class={`trace-slice absolute h-9 rounded-lg px-2.5 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
                   style={sliceStyle(slice)}
                 >
                   {slice.shortLabel}
@@ -116,7 +115,7 @@ function sliceStyle(slice: TimelineSlice): string {
       </div>
     </div>
 
-    <!-- Perfetto Bottom Slice Details Inspector (SSR-populated with defaultSlice for instant FCP) -->
+    <!-- Perfetto Bottom Slice Details Inspector -->
     <div id="slice-inspector" class="p-5 sm:p-6 space-y-4" style="background-color: var(--m3-surface-solid);">
       <div class="flex flex-wrap items-start justify-between gap-4 border-b pb-4" style="border-color: var(--m3-border);">
         <div class="space-y-1">
@@ -142,7 +141,7 @@ function sliceStyle(slice: TimelineSlice): string {
           </ul>
         </div>
         <div class="md:col-span-4 space-y-3">
-          <div class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--m3-on-surface-subtle);">Concrete Stack</div>
+          <div class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">Technologies</div>
           <div id="insp-tags" class="flex flex-wrap gap-1.5">
             {defaultSlice.tags.map((tag) => (
               <span class="px-2.5 py-1 rounded-md text-xs font-mono-tech m3-surface-high" style="color: var(--m3-on-surface);">

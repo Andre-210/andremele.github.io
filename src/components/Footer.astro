@@ -7,9 +7,18 @@ import { PROFILE } from '../data/portfolio';
   style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
 >
   <div
-    class="max-w-6xl mx-auto px-4 sm:px-6 xl:pl-20 py-7 flex items-center justify-center text-xs font-mono-tech pb-20 xl:pb-7"
+    class="max-w-6xl mx-auto px-4 sm:px-6 xl:pl-20 py-7 flex flex-wrap items-center justify-between gap-4 text-xs font-mono-tech pb-20 xl:pb-7"
     style="color: var(--m3-on-surface-subtle);"
   >
     <div>{PROFILE.footerText}</div>
+    <button
+      id="build-number-btn"
+      type="button"
+      title="Tap 7 times"
+      class="px-2.5 py-1 rounded-lg m3-interactive cursor-pointer select-none nav-pill-item"
+      style="color: var(--m3-on-surface-subtle);"
+    >
+      {PROFILE.buildNumber}
+    </button>
   </div>
 </footer>

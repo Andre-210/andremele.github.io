@@ -4,16 +4,15 @@ import { STACK_CATEGORIES } from '../data/portfolio';
 
 <section id="stack" aria-labelledby="stack-heading" class="space-y-6 lb-pad scroll-mt-24">
   <div class="space-y-1">
-    <p class="font-mono-tech text-xs uppercase tracking-widest" style="color: var(--m3-accent-text);">03 · Concrete Technical Stack</p>
     <h2 id="stack-heading" class="text-2xl sm:text-3xl font-semibold tracking-tight" style="color: var(--m3-on-surface);">
-      Languages, Android &amp; Tooling
+      Languages &amp; Tooling
     </h2>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     {STACK_CATEGORIES.map((category) => (
       <div class="m3-surface rounded-2xl p-5 space-y-3 lb-box backdrop-blur-sm">
-        <h3 class="text-xs font-mono-tech uppercase tracking-wider font-semibold" style="color: var(--m3-accent-text);">
+        <h3 class="text-xs font-mono-tech font-semibold" style="color: var(--m3-accent-text);">
           {category.title}
         </h3>
         <div class="flex flex-wrap gap-2 text-xs font-mono-tech">

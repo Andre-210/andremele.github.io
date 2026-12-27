@@ -8,7 +8,7 @@ interface Props {
 }
 
 const {
-  title = `${PROFILE.name} — Android Platform Performance & System Health SWE`,
+  title = `${PROFILE.name} — Android Platform Performance & System Health`,
   description = PROFILE.metaDescription,
 } = Astro.props;
 ---
@@ -36,10 +36,10 @@ const {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
-    <meta name="theme-color" content="#0e1113" />
+    <meta name="theme-color" content="#f6f3ec" />
   </head>
   <body class="m-0 p-0 antialiased">
-    <div id="portfolio-root" data-theme="dark" data-seed="android" class="min-h-screen">
+    <div id="portfolio-root" data-theme="light" data-seed="android" class="min-h-screen">
       <!-- Restore saved Material 3 theme/seed before first paint to prevent flash -->
       <script is:inline>
         (function () {
@@ -50,8 +50,6 @@ const {
             var savedSeed = localStorage.getItem('am_seed');
             if (savedTheme === 'light' || savedTheme === 'dark') {
               root.setAttribute('data-theme', savedTheme);
-            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-              root.setAttribute('data-theme', 'light');
             }
             if (savedSeed && ['android', 'pixel', 'terracotta', 'mono'].indexOf(savedSeed) !== -1) {
               root.setAttribute('data-seed', savedSeed);

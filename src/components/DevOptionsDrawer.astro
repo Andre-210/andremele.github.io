@@ -19,20 +19,26 @@
       </button>
     </div>
   </div>
-  <canvas id="float-hwui-canvas" class="w-full block rounded-lg" height="68" style="background-color: var(--m3-track-bg);"></canvas>
+  <canvas
+    id="float-hwui-canvas"
+    class="w-full block rounded-lg"
+    style="height: 68px; background-color: var(--m3-track-bg);"
+  ></canvas>
 </div>
 
-<!-- STATUS SNACKBAR (Email Copy or Input Latency) -->
+<!-- ANDROID MATERIAL 3 SNACKBAR TOAST (7-Tap Countdown, Email Copy, Input Latency) -->
 <div
   id="status-toast"
-  class="pointer-events-none fixed bottom-16 xl:bottom-4 left-4 xl:left-24 z-40 opacity-0 transition-opacity duration-150 px-3.5 py-2 rounded-xl text-xs font-mono-tech m3-surface-solid"
-  style="box-shadow: var(--m3-shadow); color: var(--m3-on-surface);"
+  role="status"
+  aria-live="polite"
+  class="pointer-events-none fixed bottom-16 xl:bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-150 px-4 py-2.5 rounded-full text-xs font-mono-tech whitespace-nowrap"
+  style="background-color: var(--m3-on-surface); color: var(--m3-surface-solid); box-shadow: var(--m3-shadow);"
 >
   <span id="status-toast-text"></span>
 </div>
 
-<!-- ANDROID DEVELOPER OPTIONS DRAWER -->
-<div id="dev-backdrop" class="fixed inset-0 z-50 bg-black/50 opacity-0 pointer-events-none"></div>
+<!-- ANDROID DEVELOPER OPTIONS DRAWER (Unlocked via 7 taps on Build number) -->
+<div id="dev-backdrop" class="fixed inset-0 z-50 bg-black/40 opacity-0 pointer-events-none"></div>
 <aside
   id="dev-drawer"
   role="dialog"
@@ -46,7 +52,7 @@
     style="background-color: var(--m3-surface-solid); border-color: var(--m3-border);"
   >
     <div>
-      <p class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--m3-accent-text);">System · Settings</p>
+      <p class="text-xs font-mono-tech" style="color: var(--m3-accent-text);">System · Unlocked</p>
       <h2 id="dev-drawer-title" class="text-base font-semibold" style="color: var(--m3-on-surface);">Developer Options</h2>
     </div>
     <button
@@ -63,12 +69,12 @@
   <div class="p-5 space-y-6">
     <!-- Group: Debugging & Drawing -->
     <div class="space-y-3">
-      <div class="text-xs font-mono-tech uppercase tracking-wider font-semibold" style="color: var(--m3-accent-text);">Drawing &amp; Monitoring</div>
+      <div class="text-xs font-mono-tech font-semibold" style="color: var(--m3-accent-text);">Drawing &amp; Monitoring</div>
 
       <div class="flex items-center justify-between gap-4 py-1.5">
         <div>
           <div class="text-sm font-medium" style="color: var(--m3-on-surface);">Show layout bounds</div>
-          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Display container bounds, clip rects &amp; margins</div>
+          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Display clip bounds &amp; margins</div>
         </div>
         <button id="toggle-layout-bounds" type="button" role="switch" aria-checked="false" class="m3-switch" aria-label="Show layout bounds"></button>
       </div>
@@ -83,16 +89,16 @@
 
       <div class="flex items-center justify-between gap-4 py-1.5">
         <div>
-          <div class="text-sm font-medium" style="color: var(--m3-on-surface);">Background node graph &amp; glow</div>
-          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Pointer-reactive Canvas graph &amp; ambient glow</div>
+          <div class="text-sm font-medium" style="color: var(--m3-on-surface);">Background graph &amp; glow</div>
+          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Pointer-reactive Canvas graph</div>
         </div>
-        <button id="toggle-ambient-graph" type="button" role="switch" aria-checked="true" class="m3-switch" aria-label="Background node graph and glow"></button>
+        <button id="toggle-ambient-graph" type="button" role="switch" aria-checked="true" class="m3-switch" aria-label="Background graph and glow"></button>
       </div>
 
       <div class="flex items-center justify-between gap-4 py-1.5">
         <div>
           <div class="text-sm font-medium" style="color: var(--m3-on-surface);">Show input-to-paint latency</div>
-          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Display frame response time on every click</div>
+          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Measure click-to-frame response</div>
         </div>
         <button id="toggle-tap-latency" type="button" role="switch" aria-checked="false" class="m3-switch" aria-label="Show input latency"></button>
       </div>
@@ -100,39 +106,39 @@
 
     <!-- Group: Material You Theme -->
     <div class="space-y-3 pt-4 border-t" style="border-color: var(--m3-border);">
-      <div class="text-xs font-mono-tech uppercase tracking-wider font-semibold" style="color: var(--m3-accent-text);">Material You · Dynamic Color</div>
+      <div class="text-xs font-mono-tech font-semibold" style="color: var(--m3-accent-text);">Material You · Dynamic Color</div>
 
       <div class="grid grid-cols-2 gap-2">
         <button type="button" data-seed-pick="android" class="seed-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium m3-surface-high cursor-pointer border" style="color: var(--m3-on-surface);">
-          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #3ddc84;"></span>
-          <span>Android Green</span>
+          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #146c43;"></span>
+          <span>Android Sage</span>
         </button>
         <button type="button" data-seed-pick="pixel" class="seed-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium m3-surface-high cursor-pointer border" style="color: var(--m3-on-surface);">
-          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #4285f4;"></span>
+          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #1a56db;"></span>
           <span>Pixel Blue</span>
         </button>
         <button type="button" data-seed-pick="terracotta" class="seed-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium m3-surface-high cursor-pointer border" style="color: var(--m3-on-surface);">
-          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #e07a5f;"></span>
-          <span>Terracotta</span>
+          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #b44c27;"></span>
+          <span>Warm Clay</span>
         </button>
         <button type="button" data-seed-pick="mono" class="seed-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium m3-surface-high cursor-pointer border" style="color: var(--m3-on-surface);">
-          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #94a3b8;"></span>
-          <span>Monochrome</span>
+          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: #57534e;"></span>
+          <span>Warm Stone</span>
         </button>
       </div>
 
       <div class="flex items-center justify-between gap-4 pt-2">
         <div>
           <div class="text-sm font-medium" style="color: var(--m3-on-surface);">Dark theme</div>
-          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Toggle Material 3 surface polarity</div>
+          <div class="text-xs" style="color: var(--m3-on-surface-muted);">Switch between warm paper &amp; charcoal</div>
         </div>
-        <button id="toggle-dark-mode" type="button" role="switch" aria-checked="true" class="m3-switch" aria-label="Dark theme"></button>
+        <button id="toggle-dark-mode" type="button" role="switch" aria-checked="false" class="m3-switch" aria-label="Dark theme"></button>
       </div>
     </div>
 
     <!-- Group: Animator Duration Scale -->
     <div class="space-y-3 pt-4 border-t" style="border-color: var(--m3-border);">
-      <div class="text-xs font-mono-tech uppercase tracking-wider font-semibold" style="color: var(--m3-accent-text);">Animator Duration Scale</div>
+      <div class="text-xs font-mono-tech font-semibold" style="color: var(--m3-accent-text);">Animator Duration Scale</div>
       <div class="grid grid-cols-3 gap-2 text-xs font-mono-tech">
         <button type="button" data-motion="1" class="motion-btn py-2 rounded-xl cursor-pointer" style="background-color: var(--m3-accent); color: var(--m3-accent-on);">1x</button>
         <button type="button" data-motion="0.5" class="motion-btn py-2 rounded-xl m3-surface-high cursor-pointer" style="color: var(--m3-on-surface);">0.5x</button>
@@ -142,10 +148,7 @@
 
     <!-- Group: Stress Test -->
     <div class="space-y-2.5 pt-4 border-t" style="border-color: var(--m3-border);">
-      <div class="text-xs font-mono-tech uppercase tracking-wider font-semibold" style="color: var(--m3-accent-text);">Performance Stress Test</div>
-      <p class="text-xs leading-relaxed" style="color: var(--m3-on-surface-muted);">
-        Run a real 48ms synchronous main-thread stall and watch the HWUI profiler catch the missed VSync deadline.
-      </p>
+      <div class="text-xs font-mono-tech font-semibold" style="color: var(--m3-accent-text);">Stress Test</div>
       <button
         id="inject-jank-drawer"
         type="button"

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Material 3 Tonal Surface & Dynamic Color System scoped to #portfolio-root */
+/* Warm Light-First Material You Tonal Palette scoped to #portfolio-root */
 #portfolio-root {
   --font-sans: 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -14,71 +14,116 @@
   isolation: isolate;
 }
 
-/* Dark theme tonal surfaces */
+/* Warm Light Mode (Default — Pixel Paper / Stone Editorial) */
+#portfolio-root[data-theme="light"] {
+  --m3-bg: #f6f3ec;
+  --m3-surface: rgba(253, 251, 247, 0.93);
+  --m3-surface-solid: #fdfbf7;
+  --m3-surface-high: #eeeae0;
+  --m3-surface-highest: #e3ded1;
+  --m3-border: rgba(34, 29, 22, 0.10);
+  --m3-border-strong: rgba(34, 29, 22, 0.20);
+  --m3-on-surface: #1c1a17;
+  --m3-on-surface-muted: #555047;
+  --m3-on-surface-subtle: #787266;
+  --m3-track-bg: #f1ede4;
+  --m3-nav-bg: rgba(246, 243, 236, 0.88);
+  --m3-ok: #157347;
+  --m3-warn: #b45309;
+  --m3-bad: #c5221f;
+  --m3-shadow: 0 10px 28px rgba(32, 26, 18, 0.065);
+  --m3-graph-node: rgba(34, 29, 22, 0.19);
+  --m3-graph-edge: rgba(34, 29, 22, 0.085);
+}
+
+/* Warm Dark Mode (Optional Toggle — Warm Charcoal) */
 #portfolio-root[data-theme="dark"] {
-  --m3-bg: #0e1113;
-  --m3-surface: rgba(20, 24, 27, 0.92);
-  --m3-surface-solid: #14181b;
-  --m3-surface-high: #1b2024;
-  --m3-surface-highest: #232a2f;
-  --m3-border: rgba(226, 232, 236, 0.11);
-  --m3-border-strong: rgba(226, 232, 236, 0.22);
-  --m3-on-surface: #edf1f4;
-  --m3-on-surface-muted: #9aa5ae;
-  --m3-on-surface-subtle: #78848e;
-  --m3-track-bg: #111518;
-  --m3-nav-bg: rgba(14, 17, 19, 0.86);
+  --m3-bg: #111110;
+  --m3-surface: rgba(24, 23, 21, 0.92);
+  --m3-surface-solid: #181715;
+  --m3-surface-high: #21201d;
+  --m3-surface-highest: #2b2925;
+  --m3-border: rgba(240, 235, 225, 0.11);
+  --m3-border-strong: rgba(240, 235, 225, 0.22);
+  --m3-on-surface: #f2efe9;
+  --m3-on-surface-muted: #a6a095;
+  --m3-on-surface-subtle: #827c72;
+  --m3-track-bg: #151412;
+  --m3-nav-bg: rgba(17, 17, 16, 0.86);
   --m3-ok: #3ddc84;
   --m3-warn: #fbbc04;
   --m3-bad: #f28b82;
-  --m3-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
-  --m3-graph-node: rgba(237, 241, 244, 0.26);
-  --m3-graph-edge: rgba(237, 241, 244, 0.10);
+  --m3-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --m3-graph-node: rgba(242, 239, 233, 0.24);
+  --m3-graph-edge: rgba(242, 239, 233, 0.09);
 }
 
-/* Light theme tonal surfaces */
-#portfolio-root[data-theme="light"] {
-  --m3-bg: #f6f8f9;
-  --m3-surface: rgba(255, 255, 255, 0.94);
-  --m3-surface-solid: #ffffff;
-  --m3-surface-high: #eef2f4;
-  --m3-surface-highest: #e3e9ec;
-  --m3-border: rgba(19, 28, 34, 0.10);
-  --m3-border-strong: rgba(19, 28, 34, 0.20);
-  --m3-on-surface: #12171a;
-  --m3-on-surface-muted: #4b5861;
-  --m3-on-surface-subtle: #64737d;
-  --m3-track-bg: #f0f3f5;
-  --m3-nav-bg: rgba(246, 248, 249, 0.88);
-  --m3-ok: #137333;
-  --m3-warn: #b06000;
-  --m3-bad: #c5221f;
-  --m3-shadow: 0 10px 28px rgba(15, 23, 30, 0.08);
-  --m3-graph-node: rgba(18, 23, 26, 0.20);
-  --m3-graph-edge: rgba(18, 23, 26, 0.08);
+/* Material You Dynamic Color Seeds — Light */
+#portfolio-root[data-theme="light"][data-seed="android"] {
+  --m3-accent: #146c43;
+  --m3-accent-on: #ffffff;
+  --m3-accent-container: rgba(20, 108, 67, 0.11);
+  --m3-accent-container-strong: rgba(20, 108, 67, 0.19);
+  --m3-accent-text: #0f5735;
+  --m3-slice-1: #d2ebdc;
+  --m3-slice-2: #d9e5ed;
+  --m3-slice-3: #e8e2cf;
 }
 
-/* Dynamic Color Seeds — Dark */
+#portfolio-root[data-theme="light"][data-seed="pixel"] {
+  --m3-accent: #1a56db;
+  --m3-accent-on: #ffffff;
+  --m3-accent-container: rgba(26, 86, 219, 0.10);
+  --m3-accent-container-strong: rgba(26, 86, 219, 0.18);
+  --m3-accent-text: #1544ad;
+  --m3-slice-1: #d4e3fc;
+  --m3-slice-2: #d6ece8;
+  --m3-slice-3: #e4e1d8;
+}
+
+#portfolio-root[data-theme="light"][data-seed="terracotta"] {
+  --m3-accent: #b44c27;
+  --m3-accent-on: #ffffff;
+  --m3-accent-container: rgba(180, 76, 39, 0.11);
+  --m3-accent-container-strong: rgba(180, 76, 39, 0.19);
+  --m3-accent-text: #923a1b;
+  --m3-slice-1: #f5dcd1;
+  --m3-slice-2: #e5e8d6;
+  --m3-slice-3: #dde3e8;
+}
+
+#portfolio-root[data-theme="light"][data-seed="mono"] {
+  --m3-accent: #2c2925;
+  --m3-accent-on: #ffffff;
+  --m3-accent-container: rgba(44, 41, 37, 0.09);
+  --m3-accent-container-strong: rgba(44, 41, 37, 0.17);
+  --m3-accent-text: #1f1d1a;
+  --m3-slice-1: #dfd9ce;
+  --m3-slice-2: #e8e3d9;
+  --m3-slice-3: #d6d0c5;
+}
+
+/* Material You Dynamic Color Seeds — Dark */
 #portfolio-root[data-theme="dark"][data-seed="android"] {
   --m3-accent: #3ddc84;
   --m3-accent-on: #042111;
   --m3-accent-container: rgba(61, 220, 132, 0.14);
   --m3-accent-container-strong: rgba(61, 220, 132, 0.24);
   --m3-accent-text: #7ae8a9;
-  --m3-slice-1: #1f5e3e;
-  --m3-slice-2: #24495e;
-  --m3-slice-3: #464e36;
+  --m3-slice-1: #1f5a3c;
+  --m3-slice-2: #244757;
+  --m3-slice-3: #494635;
 }
 
 #portfolio-root[data-theme="dark"][data-seed="pixel"] {
   --m3-accent: #669df6;
   --m3-accent-on: #061b3a;
   --m3-accent-container: rgba(102, 157, 246, 0.15);
-  --m3-accent-container-strong: rgba(102, 157, 246, 0.26);
+  --m3-accent-container-strong: rgba(102, 157, 246, 0.25);
   --m3-accent-text: #9ec0fa;
   --m3-slice-1: #1f4478;
-  --m3-slice-2: #215759;
-  --m3-slice-3: #3e4c5e;
+  --m3-slice-2: #215456;
+  --m3-slice-3: #444650;
 }
 
 #portfolio-root[data-theme="dark"][data-seed="terracotta"] {
@@ -88,64 +133,19 @@
   --m3-accent-container-strong: rgba(240, 149, 116, 0.25);
   --m3-accent-text: #f6b69e;
   --m3-slice-1: #6b3b2a;
-  --m3-slice-2: #4b4f3a;
-  --m3-slice-3: #394b57;
+  --m3-slice-2: #4b4d3a;
+  --m3-slice-3: #394852;
 }
 
 #portfolio-root[data-theme="dark"][data-seed="mono"] {
-  --m3-accent: #cfd8de;
-  --m3-accent-on: #121619;
-  --m3-accent-container: rgba(207, 216, 222, 0.13);
-  --m3-accent-container-strong: rgba(207, 216, 222, 0.22);
-  --m3-accent-text: #e2e8ec;
-  --m3-slice-1: #3b444b;
-  --m3-slice-2: #2f383f;
-  --m3-slice-3: #48525a;
-}
-
-/* Dynamic Color Seeds — Light */
-#portfolio-root[data-theme="light"][data-seed="android"] {
-  --m3-accent: #0f7a44;
-  --m3-accent-on: #ffffff;
-  --m3-accent-container: rgba(15, 122, 68, 0.11);
-  --m3-accent-container-strong: rgba(15, 122, 68, 0.20);
-  --m3-accent-text: #0b5d33;
-  --m3-slice-1: #ccefdc;
-  --m3-slice-2: #d3e7f5;
-  --m3-slice-3: #e4ebd5;
-}
-
-#portfolio-root[data-theme="light"][data-seed="pixel"] {
-  --m3-accent: #1a56db;
-  --m3-accent-on: #ffffff;
-  --m3-accent-container: rgba(26, 86, 219, 0.10);
-  --m3-accent-container-strong: rgba(26, 86, 219, 0.19);
-  --m3-accent-text: #1544ad;
-  --m3-slice-1: #d4e3fc;
-  --m3-slice-2: #d2ecec;
-  --m3-slice-3: #e0e6ef;
-}
-
-#portfolio-root[data-theme="light"][data-seed="terracotta"] {
-  --m3-accent: #b84a27;
-  --m3-accent-on: #ffffff;
-  --m3-accent-container: rgba(184, 74, 39, 0.11);
-  --m3-accent-container-strong: rgba(184, 74, 39, 0.20);
-  --m3-accent-text: #94391c;
-  --m3-slice-1: #f7ddd4;
-  --m3-slice-2: #e7ebd6;
-  --m3-slice-3: #dbe6ee;
-}
-
-#portfolio-root[data-theme="light"][data-seed="mono"] {
-  --m3-accent: #263238;
-  --m3-accent-on: #ffffff;
-  --m3-accent-container: rgba(38, 50, 56, 0.10);
-  --m3-accent-container-strong: rgba(38, 50, 56, 0.18);
-  --m3-accent-text: #1c262b;
-  --m3-slice-1: #dce3e7;
-  --m3-slice-2: #e6ebee;
-  --m3-slice-3: #d2dbe0;
+  --m3-accent: #dcd6cb;
+  --m3-accent-on: #151412;
+  --m3-accent-container: rgba(220, 214, 203, 0.13);
+  --m3-accent-container-strong: rgba(220, 214, 203, 0.22);
+  --m3-accent-text: #eae5dc;
+  --m3-slice-1: #3f3c37;
+  --m3-slice-2: #32302c;
+  --m3-slice-3: #4b4741;
 }
 
 .font-mono-tech {
@@ -187,7 +187,6 @@
   color: var(--m3-on-surface) !important;
 }
 
-/* Zero-jank Canvas Ambient Node Graph */
 #ambient-graph-canvas {
   position: fixed;
   inset: 0;
@@ -203,7 +202,7 @@
 #portfolio-root.layout-bounds-on footer,
 #portfolio-root.layout-bounds-on article,
 #portfolio-root.layout-bounds-on .lb-box {
-  outline: 1px solid rgba(56, 189, 248, 0.72) !important;
+  outline: 1px solid rgba(14, 165, 233, 0.72) !important;
   outline-offset: -1px;
 }
 
@@ -214,21 +213,24 @@
 #portfolio-root.layout-bounds-on h3,
 #portfolio-root.layout-bounds-on p,
 #portfolio-root.layout-bounds-on canvas {
-  outline: 1px solid rgba(244, 63, 94, 0.65) !important;
+  outline: 1px solid rgba(225, 29, 72, 0.62) !important;
   outline-offset: -1px;
 }
 
 #portfolio-root.layout-bounds-on .lb-pad {
-  box-shadow: inset 0 0 0 8px rgba(244, 63, 94, 0.08) !important;
+  box-shadow: inset 0 0 0 8px rgba(225, 29, 72, 0.06) !important;
 }
 
-/* Perfetto trace slice styling */
 .trace-slice {
   transition: filter calc(140ms * var(--motion-scale)) ease,
               box-shadow calc(140ms * var(--motion-scale)) ease;
 }
 
 .trace-slice:hover {
+  filter: brightness(0.96);
+}
+
+#portfolio-root[data-theme="dark"] .trace-slice:hover {
   filter: brightness(1.1);
 }
 

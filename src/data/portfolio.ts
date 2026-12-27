@@ -23,7 +23,7 @@ export interface TimelineSlice {
 export interface TimelineTrack {
   id: 'google' | 'projects' | 'education';
   name: string;
-  tid: string;
+  subtitle: string;
 }
 
 export interface StackCategory {
@@ -31,42 +31,52 @@ export interface StackCategory {
   items: string[];
 }
 
+export interface OomLaneDef {
+  title: string;
+  range: string;
+  minRx: number;
+  maxRx: number;
+}
+
 export interface ProcessNodeDef {
   label: string;
   info: string;
-  xRatio: number;
-  yRatio: number;
+  lane: number;
+  rx: number;
+  ry: number;
 }
 
 export const PROFILE = {
-  brand: 'andre.mele',
+  brand: 'Andre Melendez',
   name: 'Andre Melendez',
   orgLine: 'Google · Platforms & Devices',
-  roleLine: 'L3 Software Engineer · Android Platform Performance & System Health',
+  roleLine: 'Software Engineer · Android Platform Performance & System Health',
   location: 'Mountain View, CA',
   email: 'andre.melendez5835@gmail.com',
   resumeUrl: '/resume.pdf',
   portraitUrl: '/portrait.webp',
   portraitAlt: 'Portrait of Andre Melendez',
+  arcdPreviewUrl: '/arcd.webp',
+  buildNumber: 'Build AM26.12',
   metaDescription:
-    'Andre Melendez — L3 Software Engineer on Google’s Android Platform Performance & System Health team working on image loading libraries (Glide), Bitmaps, and AOSP.',
+    'Andre Melendez — Software Engineer on Google’s Android Platform Performance & System Health team working on image loading libraries (Glide), Bitmaps, and AOSP.',
   introParagraphs: [
-    'Right now I’m on Google’s Android Platform Performance & System Health team working on image loading libraries like Glide and Bitmap pipelines across AOSP — chasing the milliseconds and megabytes that keep Android scrolling smooth.',
-    'Away from traces and profilers, you’ll usually catch me on a basketball court, hiking, at the gym, watching anime, or hanging out with my Shih-Tzu.',
+    'I work on Google’s Android Platform Performance & System Health team, focused on image loading libraries like Glide and Bitmap pipelines across AOSP — chasing the milliseconds and megabytes that keep Android scrolling smooth.',
+    'Away from traces and profilers, you’ll usually find me on a basketball court, out on a trail, at the gym, catching up on anime, or hanging out with my Shih-Tzu.',
   ],
   quickFacts: [
     {
-      label: 'EDUCATION',
+      label: 'Education',
       value: 'B.S. CS · UTEP ’25',
       subvalue: '3.68 Major GPA',
     },
     {
-      label: 'FOCUS',
+      label: 'Current Focus',
       value: 'Glide · Bitmaps · AOSP',
       subvalue: 'Java & Kotlin',
     },
     {
-      label: 'LOCATION & LANG',
+      label: 'Based In',
       value: 'Mountain View, CA',
       subvalue: 'English & Español',
     },
@@ -81,9 +91,9 @@ export const PROFILE = {
 };
 
 export const TIMELINE_TRACKS: TimelineTrack[] = [
-  { id: 'google', name: 'Google · Android', tid: 'tid: 1001 · P&D' },
-  { id: 'projects', name: 'Systems & AI Builds', tid: 'tid: 2048 · labs' },
-  { id: 'education', name: 'Education & Ops', tid: 'tid: 3010 · utep' },
+  { id: 'google', name: 'Google', subtitle: 'Android · Platforms & Devices' },
+  { id: 'projects', name: 'Projects', subtitle: 'Systems, Security & ML' },
+  { id: 'education', name: 'Education', subtitle: 'El Paso, TX' },
 ];
 
 export const TIMELINE_SLICES: TimelineSlice[] = [
@@ -119,7 +129,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     bullets: [
       'Extended Android Protocol Buffers to capture critical process relationship metadata, shipping contributions slated for 2B+ Android devices.',
       'Built a Python decoding pipeline to transform Android Protobuf payloads into structured JSON for interactive inspection.',
-      'Developed an Angular + TypeScript + D3.js web application rendering interactive process dependency graphs, streamlining Android Framework debugging workflows.',
+      'Developed an Angular + TypeScript + D3.js web application rendering interactive process dependency graphs grouped by OOM score, streamlining Android Framework debugging workflows.',
     ],
     tags: ['Protobuf', 'Python', 'Java', 'TypeScript', 'Angular', 'D3.js', 'Jasmine'],
     links: [],
@@ -150,7 +160,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     leftPct: 49,
     widthPct: 12,
     variant: 'slice2',
-    trackLabel: 'Systems & AI Builds · Google Tech Exchange',
+    trackLabel: 'Google Tech Exchange',
     duration: 'Jan 2024 – May 2024',
     title: 'ARCD — Generative AI Interior Design Web App',
     impact: '1,000+ generated design concepts',
@@ -168,7 +178,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     leftPct: 62,
     widthPct: 10,
     variant: 'slice3',
-    trackLabel: 'Systems & AI Builds · Google Tech Exchange',
+    trackLabel: 'Google Tech Exchange',
     duration: 'May 2024',
     title: 'Character-Level Shakespeare Language Model',
     impact: 'Built from scratch in PyTorch with Google SWE mentorship',
@@ -223,7 +233,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     leftPct: 26,
     widthPct: 57,
     variant: 'slice2',
-    trackLabel: 'Education · University of Texas at El Paso',
+    trackLabel: 'University of Texas at El Paso',
     duration: 'Aug 2022 – Dec 2025 · El Paso, TX',
     title: 'B.S. in Computer Science (Minor in Economics)',
     impact: 'Major GPA: 3.68 / 4.00',
@@ -236,23 +246,29 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
   },
 ];
 
-export const PROCESS_GRAPH_NODES: ProcessNodeDef[] = [
-  { label: 'system_server', info: 'system_server · core Android services & Binder hub', xRatio: 0.16, yRatio: 0.30 },
-  { label: 'AMS / Proc', info: 'ActivityManager · process lifecycle & OOM adj', xRatio: 0.44, yRatio: 0.20 },
-  { label: 'app_process', info: 'app_process · Glide image loader & Bitmap pool', xRatio: 0.39, yRatio: 0.72 },
-  { label: 'RenderThread', info: 'RenderThread · HWUI draw & texture upload', xRatio: 0.70, yRatio: 0.28 },
-  { label: 'BitmapPool', info: 'BitmapPool · reusable native/managed image memory', xRatio: 0.67, yRatio: 0.80 },
-  { label: 'SurfaceFlinger', info: 'SurfaceFlinger · 60/120Hz VSync composition', xRatio: 0.84, yRatio: 0.54 },
+export const OOM_LANES: OomLaneDef[] = [
+  { title: 'System', range: 'oom -900', minRx: 0.01, maxRx: 0.33 },
+  { title: 'Foreground', range: 'oom 0–100', minRx: 0.335, maxRx: 0.665 },
+  { title: 'Svc / Cached', range: 'oom 200+', minRx: 0.67, maxRx: 0.99 },
 ];
 
+export const PROCESS_GRAPH_NODES: ProcessNodeDef[] = [
+  { label: 'system_server', info: 'system_server · oom -900 (System) · 3 Binder IPC links', lane: 0, rx: 0.165, ry: 0.40 },
+  { label: 'network.stack', info: 'network.stack · oom -800 (Persistent) · 1 Binder IPC link', lane: 0, rx: 0.165, ry: 0.78 },
+  { label: 'app.main', info: 'app.main · oom 0 (Foreground) · 2 Binder IPC links', lane: 1, rx: 0.50, ry: 0.40 },
+  { label: 'ui.launcher', info: 'ui.launcher · oom 100 (Visible) · 1 Binder IPC link', lane: 1, rx: 0.50, ry: 0.78 },
+  { label: 'bound.service', info: 'bound.service · oom 200 (Service) · 4 Binder IPC links', lane: 2, rx: 0.835, ry: 0.40 },
+  { label: 'cached.worker', info: 'cached.worker · oom 900 (Cached) · 1 Binder IPC link', lane: 2, rx: 0.835, ry: 0.78 },
+];
+
+// Directed Binder IPC relationships: [clientProcessIdx, targetProcessIdx]
 export const PROCESS_GRAPH_EDGES: [number, number][] = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [2, 3],
-  [2, 4],
-  [3, 5],
-  [4, 5],
+  [2, 0], // app.main -> system_server
+  [2, 4], // app.main -> bound.service
+  [3, 0], // ui.launcher -> system_server
+  [4, 0], // bound.service -> system_server
+  [4, 1], // bound.service -> network.stack
+  [5, 4], // cached.worker -> bound.service
 ];
 
 export const STACK_CATEGORIES: StackCategory[] = [

@@ -20,7 +20,7 @@ import { PROFILE } from '../data/portfolio';
         style="border-color: var(--m3-border-strong);"
       />
       <div class="space-y-1.5">
-        <p class="font-mono-tech text-xs uppercase tracking-widest" style="color: var(--m3-accent-text);">
+        <p class="text-xs font-medium tracking-wide" style="color: var(--m3-accent-text);">
           {PROFILE.orgLine}
         </p>
         <h1
@@ -36,17 +36,17 @@ import { PROFILE } from '../data/portfolio';
       </div>
     </div>
 
-    <!-- Personality + Current Role Intro -->
+    <!-- Warm Human Intro -->
     <div class="space-y-3.5 text-base leading-relaxed max-w-2xl" style="color: var(--m3-on-surface-muted);">
       {PROFILE.introParagraphs.map((paragraph) => <p>{paragraph}</p>)}
     </div>
 
-    <!-- Scannable Credentials / Quick Facts Strip -->
+    <!-- Scannable Quick Facts Strip -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
       {PROFILE.quickFacts.map((fact) => (
         <div class="rounded-xl px-3.5 py-2.5 m3-surface lb-box backdrop-blur-sm">
           <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">{fact.label}</div>
-          <div class="font-medium mt-0.5" style="color: var(--m3-on-surface);">{fact.value}</div>
+          <div class="font-semibold mt-0.5" style="color: var(--m3-on-surface);">{fact.value}</div>
           <div class="font-mono-tech" style="color: var(--m3-on-surface-muted);">{fact.subvalue}</div>
         </div>
       ))}
@@ -61,8 +61,8 @@ import { PROFILE } from '../data/portfolio';
   >
     <div class="flex items-center justify-between gap-2">
       <div>
-        <h2 class="text-sm font-semibold tracking-tight" style="color: var(--m3-on-surface);">Live System Health Monitor</h2>
-        <p class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">HWUI-style frame profiler · live on this page</p>
+        <h2 class="text-sm font-semibold tracking-tight" style="color: var(--m3-on-surface);">Live System Health</h2>
+        <p class="text-xs font-mono-tech" style="color: var(--m3-on-surface-subtle);">HWUI-style frame profiler · live</p>
       </div>
       <button
         id="inject-jank-hero"
@@ -76,10 +76,15 @@ import { PROFILE } from '../data/portfolio';
 
     <div class="rounded-xl p-3 border" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
       <div class="flex items-center justify-between text-xs font-mono-tech mb-2">
-        <span style="color: var(--m3-on-surface-muted);">Frame Duration (rAF delta)</span>
+        <span style="color: var(--m3-on-surface-muted);">Frame Duration (rAF)</span>
         <span id="hero-frame-ms" style="color: var(--m3-ok);">16.6 ms</span>
       </div>
-      <canvas id="hero-hwui-canvas" class="w-full block" height="108" aria-label="Live frame timing bar graph"></canvas>
+      <canvas
+        id="hero-hwui-canvas"
+        class="w-full block"
+        style="height: 108px;"
+        aria-label="Live frame timing bar graph"
+      ></canvas>
       <div class="flex items-center justify-between text-xs font-mono-tech mt-2" style="color: var(--m3-on-surface-subtle);">
         <span>Green: &le;16.6ms (60Hz)</span>
         <span>Dashed: 16.6ms VSync</span>
@@ -88,7 +93,7 @@ import { PROFILE } from '../data/portfolio';
 
     <div class="grid grid-cols-2 gap-2.5 text-xs">
       <div class="rounded-xl px-3 py-2.5 m3-surface-high">
-        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">FPS / P95 FRAME</div>
+        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">FPS / P95</div>
         <div class="font-mono-tech text-sm font-semibold mt-0.5" style="color: var(--m3-on-surface);">
           <span id="metric-fps">60</span>
           <span class="text-xs font-normal" style="color: var(--m3-on-surface-muted);">
@@ -97,11 +102,11 @@ import { PROFILE } from '../data/portfolio';
         </div>
       </div>
       <div class="rounded-xl px-3 py-2.5 m3-surface-high">
-        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">JANK FRAMES (&gt;20ms)</div>
+        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">Jank (&gt;20ms)</div>
         <div id="metric-jank" class="font-mono-tech text-sm font-semibold mt-0.5" style="color: var(--m3-ok);">0 / 0.0%</div>
       </div>
       <div class="rounded-xl px-3 py-2.5 m3-surface-high">
-        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">FIRST PAINT / CLS</div>
+        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">First Paint / CLS</div>
         <div class="font-mono-tech text-sm font-semibold mt-0.5" style="color: var(--m3-on-surface);">
           <span id="metric-fcp">--</span>
           <span class="text-xs font-normal" style="color: var(--m3-on-surface-muted);">
@@ -110,7 +115,7 @@ import { PROFILE } from '../data/portfolio';
         </div>
       </div>
       <div class="rounded-xl px-3 py-2.5 m3-surface-high">
-        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">DOM NODES</div>
+        <div class="font-mono-tech" style="color: var(--m3-on-surface-subtle);">DOM Nodes</div>
         <div id="metric-dom" class="font-mono-tech text-sm font-semibold mt-0.5" style="color: var(--m3-on-surface);">--</div>
       </div>
     </div>
