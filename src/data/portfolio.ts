@@ -4,6 +4,13 @@ export interface QuickFact {
   subvalue: string;
 }
 
+export interface SlicePreview {
+  imageUrl: string;
+  imageAlt: string;
+  captionLeft: string;
+  captionRight?: string;
+}
+
 export interface TimelineSlice {
   id: string;
   trackId: 'google' | 'projects' | 'education';
@@ -15,10 +22,12 @@ export interface TimelineSlice {
   endMonth: number;
   /** If true, slice automatically expands to the visitor's current month */
   ongoing?: boolean;
-  /** Perfetto nested sub-row index within a track (0 = primary, 1 = stacked) */
-  subRow?: number;
-  /** For very short 1-month slices, render exact-width bar with outside label */
+  /** Optional explicit override for short-slice external label rendering */
   externalLabel?: boolean;
+  /** Optional image preview rendered automatically in the right inspector panel */
+  preview?: SlicePreview;
+  /** Optional extra skills (matched by Languages & Tooling chips without duplicating visible tags) */
+  extraSkills?: string[];
   variant: 'accent' | 'slice1' | 'slice2' | 'slice3';
   trackLabel: string;
   duration: string;
@@ -33,7 +42,16 @@ export interface TimelineTrack {
   id: 'google' | 'projects' | 'education';
   name: string;
   subtitle: string;
-  subRows?: number;
+}
+
+export interface PackedTrackLayout {
+  track: TimelineTrack;
+  rowCount: number;
+  slices: Array<{
+    slice: TimelineSlice;
+    subRow: number;
+    externalLabel: boolean;
+  }>;
 }
 
 export interface TimelineYearTick {
@@ -83,19 +101,66 @@ export function pctToMonthIndex(pct: number, totalMonths: number): number {
   );
 }
 
+function getSliceMonthBounds(
+  slice: Pick<TimelineSlice, 'startYear' | 'startMonth' | 'endYear' | 'endMonth' | 'ongoing'>,
+  totalMonths: number
+): { startIdx: number; endIdx: number } {
+  const startIdx = (slice.startYear - TIMELINE_START_YEAR) * 12 + (slice.startMonth - 1);
+  const rawEndIdx = slice.ongoing
+    ? totalMonths
+    : (slice.endYear - TIMELINE_START_YEAR) * 12 + slice.endMonth;
+  return { startIdx, endIdx: Math.max(startIdx + 1, rawEndIdx) };
+}
+
 export function getSliceSpan(
   slice: Pick<TimelineSlice, 'startYear' | 'startMonth' | 'endYear' | 'endMonth' | 'ongoing'>,
   totalMonths: number
 ): { leftPct: number; widthPct: number } {
-  const startIdx = (slice.startYear - TIMELINE_START_YEAR) * 12 + (slice.startMonth - 1);
-  // End month is inclusive; ongoing slices grow automatically to totalMonths (current month)
-  const endIdx = slice.ongoing
-    ? totalMonths
-    : (slice.endYear - TIMELINE_START_YEAR) * 12 + slice.endMonth;
-  const safeEndIdx = Math.max(startIdx + 1, endIdx);
+  const { startIdx, endIdx } = getSliceMonthBounds(slice, totalMonths);
   const leftPct = Number(monthIndexToPct(startIdx, totalMonths).toFixed(3));
-  const rightPct = Number(monthIndexToPct(safeEndIdx, totalMonths).toFixed(3));
+  const rightPct = Number(monthIndexToPct(endIdx, totalMonths).toFixed(3));
   return { leftPct, widthPct: Number((rightPct - leftPct).toFixed(3)) };
+}
+
+/**
+ * Perfetto-style greedy interval packer:
+ * Automatically stacks overlapping slices on the same track into nested sub-rows,
+ * and flags 1-month slices for crisp external label rendering.
+ */
+export function packTrackSlices(
+  track: TimelineTrack,
+  slices: TimelineSlice[],
+  totalMonths: number
+): PackedTrackLayout {
+  const trackSlices = slices
+    .filter((s) => s.trackId === track.id)
+    .map((slice) => ({ slice, ...getSliceMonthBounds(slice, totalMonths) }))
+    .sort((a, b) => a.startIdx - b.startIdx || b.endIdx - a.endIdx);
+
+  const laneEnds: number[] = [];
+  const packed: PackedTrackLayout['slices'] = [];
+
+  for (const item of trackSlices) {
+    let assignedRow = laneEnds.findIndex((laneEnd) => item.startIdx >= laneEnd);
+    if (assignedRow === -1) {
+      assignedRow = laneEnds.length;
+      laneEnds.push(item.endIdx);
+    } else {
+      laneEnds[assignedRow] = item.endIdx;
+    }
+    const isSingleMonth = !item.slice.ongoing && item.endIdx - item.startIdx <= 1;
+    packed.push({
+      slice: item.slice,
+      subRow: assignedRow,
+      externalLabel: item.slice.externalLabel ?? isSingleMonth,
+    });
+  }
+
+  return {
+    track,
+    rowCount: Math.max(1, laneEnds.length),
+    slices: packed,
+  };
 }
 
 export function getTimelineYearTicks(totalMonths: number): TimelineYearTick[] {
@@ -180,9 +245,9 @@ export const PROFILE = {
 };
 
 export const TIMELINE_TRACKS: TimelineTrack[] = [
-  { id: 'google', name: 'Google', subtitle: 'Android · Platforms & Devices', subRows: 1 },
-  { id: 'projects', name: 'Projects', subtitle: 'Systems, Security & ML', subRows: 2 },
-  { id: 'education', name: 'Education', subtitle: 'El Paso, TX', subRows: 1 },
+  { id: 'google', name: 'Google', subtitle: 'Android · Platforms & Devices' },
+  { id: 'projects', name: 'Projects', subtitle: 'Systems, Security & ML' },
+  { id: 'education', name: 'Education', subtitle: 'El Paso, TX' },
 ];
 
 export const TIMELINE_SLICES: TimelineSlice[] = [
@@ -214,6 +279,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 5,
     endYear: 2025,
     endMonth: 8,
+    extraSkills: ['JavaScript', 'Git / GitHub'],
     variant: 'slice1',
     trackLabel: 'Google · Android Orchestration Frameworks',
     duration: 'May 2025 – Aug 2025 · Mountain View, CA',
@@ -236,6 +302,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     endYear: 2026,
     endMonth: 12,
     ongoing: true,
+    extraSkills: ['Git / GitHub'],
     variant: 'accent',
     trackLabel: 'Google · Platforms & Devices',
     duration: 'Apr 2026 – Present · Mountain View, CA',
@@ -257,7 +324,13 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2024,
     endMonth: 5,
-    subRow: 0,
+    extraSkills: ['HTML / CSS', 'Git / GitHub'],
+    preview: {
+      imageUrl: '/arcd.webp',
+      imageAlt: 'ARCD Generative Interior Design web app screenshot',
+      captionLeft: 'Explore ARCD · Streamlit + Vertex Vision AI',
+      captionRight: '15 rooms × 100 styles',
+    },
     variant: 'slice2',
     trackLabel: 'Google Tech Exchange · 2024',
     duration: 'Jan 2024 – May 2024',
@@ -278,8 +351,6 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 5,
     endYear: 2024,
     endMonth: 5,
-    subRow: 1,
-    externalLabel: true,
     variant: 'slice3',
     trackLabel: 'Google Tech Exchange · 2024',
     duration: 'May 2024',
@@ -300,7 +371,7 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
     startMonth: 1,
     endYear: 2025,
     endMonth: 12,
-    subRow: 0,
+    extraSkills: ['Python', 'Git / GitHub'],
     variant: 'slice1',
     trackLabel: 'Department of Defense · DEVCOM',
     duration: 'Jan 2025 – Dec 2025 · Capstone Lead',
@@ -356,37 +427,72 @@ export const TIMELINE_SLICES: TimelineSlice[] = [
   },
 ];
 
+export const STACK_CATEGORIES: StackCategory[] = [
+  {
+    title: 'Languages',
+    items: ['Java', 'Kotlin', 'Python', 'TypeScript', 'SQL', 'C', 'JavaScript'],
+  },
+  {
+    title: 'Android & Systems',
+    items: ['AOSP', 'ADB', 'Glide', 'Android Bitmaps', 'Protobuf', 'Docker'],
+  },
+  {
+    title: 'Frameworks & Viz',
+    items: ['Angular', 'D3.js', 'PyTorch', 'React Native', 'Jasmine', 'HTML / CSS'],
+  },
+  {
+    title: 'Data, Cloud & Tooling',
+    items: ['BigQuery', 'Neo4j', 'Google Cloud', 'Vertex AI', 'MySQL', 'Git / GitHub'],
+  },
+];
+
+function sliceRecencyScore(slice: TimelineSlice): number {
+  const endScore = slice.ongoing ? 999999 : slice.endYear * 12 + slice.endMonth;
+  const startScore = slice.startYear * 12 + slice.startMonth;
+  return endScore * 10000 + startScore;
+}
+
+/** Auto-derived: selects the newest slice per track when filtering tracks */
 export const TRACK_DEFAULT_SLICE: Record<TimelineTrack['id'], string> = {
-  google: 'google-l3',
-  projects: 'dem',
-  education: 'utep',
+  google:
+    [...TIMELINE_SLICES]
+      .filter((s) => s.trackId === 'google')
+      .sort((a, b) => sliceRecencyScore(b) - sliceRecencyScore(a))[0]?.id ?? 'google-l3',
+  projects:
+    [...TIMELINE_SLICES]
+      .filter((s) => s.trackId === 'projects')
+      .sort((a, b) => sliceRecencyScore(b) - sliceRecencyScore(a))[0]?.id ?? 'dem',
+  education:
+    [...TIMELINE_SLICES]
+      .filter((s) => s.trackId === 'education')
+      .sort((a, b) => sliceRecencyScore(b) - sliceRecencyScore(a))[0]?.id ?? 'utep',
 };
 
-export const SKILL_TO_SLICES: Record<string, string[]> = {
-  Java: ['google-l3', 'google-intern', 'utep'],
-  Kotlin: ['google-l3'],
-  Python: ['google-intern', 'dem', 'arcd', 'llm', 'tech-exchange', 'utep'],
-  TypeScript: ['google-intern'],
-  SQL: ['google-l3', 'utep'],
-  C: ['utep'],
-  JavaScript: ['google-intern'],
-  AOSP: ['google-l3'],
-  ADB: ['google-l3'],
-  Glide: ['google-l3'],
-  'Android Bitmaps': ['google-l3'],
-  Protobuf: ['google-l3', 'google-intern'],
-  Docker: ['dem'],
-  Angular: ['google-intern'],
-  'D3.js': ['google-intern'],
-  PyTorch: ['llm', 'tech-exchange'],
-  Jasmine: ['google-intern'],
-  'HTML / CSS': ['arcd'],
-  BigQuery: ['arcd', 'tech-exchange'],
-  Neo4j: ['dem'],
-  'Google Cloud': ['arcd', 'tech-exchange'],
-  'Vertex AI': ['arcd', 'tech-exchange'],
-  'Git / GitHub': ['google-l3', 'google-intern', 'dem', 'arcd'],
+const SKILL_TAG_ALIASES: Record<string, string[]> = {
+  Docker: ['Docker', 'Docker API'],
+  'Vertex AI': ['Vertex AI', 'Vertex Vision AI'],
 };
+
+/** Auto-derived: maps every skill chip in STACK_CATEGORIES to matching slices (newest first) */
+export const SKILL_TO_SLICES: Record<string, string[]> = (() => {
+  const newestFirst = [...TIMELINE_SLICES].sort((a, b) => sliceRecencyScore(b) - sliceRecencyScore(a));
+  const map: Record<string, string[]> = {};
+  for (const cat of STACK_CATEGORIES) {
+    for (const skill of cat.items) {
+      const accepted = new Set((SKILL_TAG_ALIASES[skill] ?? [skill]).map((s) => s.toLowerCase()));
+      const matches = newestFirst
+        .filter((slice) => {
+          const allTokens = [...slice.tags, ...(slice.extraSkills ?? [])];
+          return allTokens.some((tok) => accepted.has(tok.toLowerCase()));
+        })
+        .map((slice) => slice.id);
+      if (matches.length > 0) {
+        map[skill] = matches;
+      }
+    }
+  }
+  return map;
+})();
 
 export const DEM_NODE_INFO: Record<string, string> = {
   'api-gateway': 'api-gateway · Nmap :8080 open · Trivy: 2 medium CVEs · Gobuster enum ready',
@@ -417,23 +523,4 @@ export const PROCESS_GRAPH_EDGES: [number, number][] = [
   [4, 0], // bound.service -> system_server
   [4, 1], // bound.service -> network.stack
   [5, 4], // cached.worker -> bound.service
-];
-
-export const STACK_CATEGORIES: StackCategory[] = [
-  {
-    title: 'Languages',
-    items: ['Java', 'Kotlin', 'Python', 'TypeScript', 'SQL', 'C', 'JavaScript'],
-  },
-  {
-    title: 'Android & Systems',
-    items: ['AOSP', 'ADB', 'Glide', 'Android Bitmaps', 'Protobuf', 'Docker'],
-  },
-  {
-    title: 'Frameworks & Viz',
-    items: ['Angular', 'D3.js', 'PyTorch', 'React Native', 'Jasmine', 'HTML / CSS'],
-  },
-  {
-    title: 'Data, Cloud & Tooling',
-    items: ['BigQuery', 'Neo4j', 'Google Cloud', 'Vertex AI', 'MySQL', 'Git / GitHub'],
-  },
 ];

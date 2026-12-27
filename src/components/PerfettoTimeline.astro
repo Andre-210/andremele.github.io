@@ -1,19 +1,32 @@
 ---
 import {
-  PROFILE,
   TIMELINE_SLICES,
   TIMELINE_TRACKS,
   getSliceSpan,
   getTimelineTotalMonths,
   getTimelineYearTicks,
+  packTrackSlices,
   type TimelineSlice,
 } from '../data/portfolio';
 
 const defaultSlice = TIMELINE_SLICES.find((s) => s.id === 'google-l3') ?? TIMELINE_SLICES[0];
 const buildTotalMonths = getTimelineTotalMonths(new Date());
 const yearTicks = getTimelineYearTicks(buildTotalMonths);
+const packedTracks = TIMELINE_TRACKS.map((track) =>
+  packTrackSlices(track, TIMELINE_SLICES, buildTotalMonths)
+);
+const BESPOKE_VISUAL_IDS = new Set([
+  'google-l3',
+  'google-intern',
+  'dem',
+  'llm',
+  'tech-exchange',
+  'utep',
+  'epcc',
+]);
+const dataDrivenVisualSlices = TIMELINE_SLICES.filter((s) => !BESPOKE_VISUAL_IDS.has(s.id));
 
-function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
+function sliceStyle(slice: TimelineSlice, subRow: number, rowCount: number): string {
   const bgMap: Record<TimelineSlice['variant'], string> = {
     accent: 'var(--m3-accent-container-strong)',
     slice1: 'var(--m3-slice-1)',
@@ -21,10 +34,15 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
     slice3: 'var(--m3-slice-3)',
   };
   const borderColor = slice.variant === 'accent' ? 'var(--m3-accent)' : 'var(--m3-border-strong)';
-  const topPx = isMultiRow ? (slice.subRow === 1 ? 44 : 8) : 10;
+  const isMultiRow = rowCount > 1;
+  const topPx = isMultiRow ? 8 + subRow * 36 : 10;
   const heightPx = isMultiRow ? 32 : 36;
   const { leftPct, widthPct } = getSliceSpan(slice, buildTotalMonths);
   return `left: ${leftPct}%; width: ${widthPct}%; top: ${topPx}px; height: ${heightPx}px; background-color: ${bgMap[slice.variant]}; border-color: ${borderColor}; color: var(--m3-on-surface);`;
+}
+
+function trackLaneHeightPx(rowCount: number): number {
+  return rowCount <= 1 ? 56 : 8 + rowCount * 36 + 4;
 }
 ---
 
@@ -123,65 +141,65 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
           </div>
         </div>
 
-        <!-- Tracks -->
-        {TIMELINE_TRACKS.map((track) => {
-          const isMultiRow = (track.subRows ?? 1) > 1;
-          return (
+        <!-- Auto-Packed Tracks -->
+        {packedTracks.map(({ track, rowCount, slices }) => (
+          <div
+            data-track={track.id}
+            class="trace-track-row grid grid-cols-12 border-b"
+            style="border-color: var(--m3-border); background-color: var(--m3-track-bg);"
+          >
             <div
-              data-track={track.id}
-              class="trace-track-row grid grid-cols-12 border-b"
-              style="border-color: var(--m3-border); background-color: var(--m3-track-bg);"
+              class="col-span-3 px-4 py-3.5 border-r flex flex-col justify-center"
+              style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
             >
-              <div
-                class="col-span-3 px-4 py-3.5 border-r flex flex-col justify-center"
-                style="border-color: var(--m3-border); background-color: var(--m3-surface-solid);"
-              >
-                <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
-                <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
-              </div>
-              <div class={`trace-track-lane col-span-9 relative ${isMultiRow ? 'h-[84px]' : 'h-14'}`}>
-                <!-- Faint vertical year gridlines aligned to ruler ticks -->
-                {yearTicks.filter((t) => t.pct > 0).map((tick) => (
-                  <span
-                    aria-hidden="true"
-                    class="trace-gridline pointer-events-none absolute top-0 bottom-0 border-l"
-                    style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
-                  ></span>
-                ))}
+              <span class="text-xs font-semibold" style="color: var(--m3-on-surface);">{track.name}</span>
+              <span class="text-xs" style="color: var(--m3-on-surface-subtle);">{track.subtitle}</span>
+            </div>
+            <div
+              class="trace-track-lane col-span-9 relative"
+              style={`height: ${trackLaneHeightPx(rowCount)}px;`}
+            >
+              <!-- Faint vertical year gridlines aligned to ruler ticks -->
+              {yearTicks.filter((t) => t.pct > 0).map((tick) => (
+                <span
+                  aria-hidden="true"
+                  class="trace-gridline pointer-events-none absolute top-0 bottom-0 border-l"
+                  style={`left: ${tick.pct}%; border-color: var(--m3-border);`}
+                ></span>
+              ))}
 
-                {TIMELINE_SLICES.filter((s) => s.trackId === track.id).map((slice) =>
-                  slice.externalLabel ? (
-                    <button
-                      type="button"
-                      data-slice={slice.id}
-                      aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
-                      aria-label={`${slice.shortLabel} (${slice.duration})`}
-                      class="trace-slice absolute rounded-md cursor-pointer border overflow-visible"
-                      style={sliceStyle(slice, isMultiRow)}
-                    >
-                      <span
-                        class="absolute left-full top-1/2 -translate-y-1/2 ml-2 text-xs font-mono-tech whitespace-nowrap"
-                        style="color: var(--m3-on-surface);"
-                      >
-                        {slice.shortLabel}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      data-slice={slice.id}
-                      aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
-                      class={`trace-slice absolute rounded-lg px-2 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
-                      style={sliceStyle(slice, isMultiRow)}
+              {slices.map(({ slice, subRow, externalLabel }) =>
+                externalLabel ? (
+                  <button
+                    type="button"
+                    data-slice={slice.id}
+                    aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
+                    aria-label={`${slice.shortLabel} (${slice.duration})`}
+                    class="trace-slice absolute rounded-md cursor-pointer border overflow-visible"
+                    style={sliceStyle(slice, subRow, rowCount)}
+                  >
+                    <span
+                      class="absolute left-full top-1/2 -translate-y-1/2 ml-2 text-xs font-mono-tech whitespace-nowrap"
+                      style="color: var(--m3-on-surface);"
                     >
                       {slice.shortLabel}
-                    </button>
-                  )
-                )}
-              </div>
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    data-slice={slice.id}
+                    aria-selected={slice.id === defaultSlice.id ? 'true' : 'false'}
+                    class={`trace-slice absolute rounded-lg px-2 text-left text-xs font-mono-tech truncate cursor-pointer border ${slice.variant === 'accent' ? 'font-semibold' : ''}`}
+                    style={sliceStyle(slice, subRow, rowCount)}
+                  >
+                    {slice.shortLabel}
+                  </button>
+                )
+              )}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
 
@@ -325,22 +343,46 @@ function sliceStyle(slice: TimelineSlice, isMultiRow: boolean): string {
             </div>
           </div>
 
-          <!-- Visual 4: ARCD — Real Web App Screenshot -->
-          <div data-visual="arcd" class="slice-visual-panel hidden rounded-xl p-3 border space-y-2.5" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
-            <img
-              src={PROFILE.arcdPreviewUrl}
-              alt="ARCD Generative Interior Design web app screenshot"
-              width="640"
-              height="388"
-              decoding="async"
-              class="w-full h-48 sm:h-52 object-cover rounded-lg border"
-              style="border-color: var(--m3-border-strong);"
-            />
-            <div class="flex items-center justify-between text-xs font-mono-tech px-0.5" style="color: var(--m3-on-surface-subtle);">
-              <span>Explore ARCD · Streamlit + Vertex Vision AI</span>
-              <span style="color: var(--m3-accent-text);">15 rooms × 100 styles</span>
-            </div>
-          </div>
+          <!-- Data-driven Preview Image / Fallback Cards (handles ARCD & any future projects added in portfolio.ts) -->
+          {dataDrivenVisualSlices.map((slice) =>
+            slice.preview ? (
+              <div
+                data-visual={slice.id}
+                class="slice-visual-panel hidden rounded-xl p-3 border space-y-2.5"
+                style="background-color: var(--m3-track-bg); border-color: var(--m3-border);"
+              >
+                <img
+                  src={slice.preview.imageUrl}
+                  alt={slice.preview.imageAlt}
+                  width="640"
+                  height="388"
+                  decoding="async"
+                  class="w-full h-48 sm:h-52 object-cover rounded-lg border"
+                  style="border-color: var(--m3-border-strong);"
+                />
+                <div class="flex items-center justify-between text-xs font-mono-tech px-0.5" style="color: var(--m3-on-surface-subtle);">
+                  <span>{slice.preview.captionLeft}</span>
+                  {slice.preview.captionRight && (
+                    <span style="color: var(--m3-accent-text);">{slice.preview.captionRight}</span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div
+                data-visual={slice.id}
+                class="slice-visual-panel hidden rounded-xl p-4 border space-y-3"
+                style="background-color: var(--m3-track-bg); border-color: var(--m3-border);"
+              >
+                <div class="flex items-center justify-between text-xs font-mono-tech pb-2 border-b" style="border-color: var(--m3-border);">
+                  <span class="font-semibold" style="color: var(--m3-on-surface);">{slice.shortLabel}</span>
+                  <span style="color: var(--m3-accent-text);">{slice.duration}</span>
+                </div>
+                <div class="rounded-lg p-3 border text-xs leading-relaxed" style="background-color: var(--m3-surface-solid); border-color: var(--m3-border); color: var(--m3-on-surface-muted);">
+                  {slice.impact}
+                </div>
+              </div>
+            )
+          )}
 
           <!-- Visual 5: Character-Level Shakespeare LLM — Training Curve Preview -->
           <div data-visual="llm" class="slice-visual-panel hidden rounded-xl p-4 border space-y-3" style="background-color: var(--m3-track-bg); border-color: var(--m3-border);">
